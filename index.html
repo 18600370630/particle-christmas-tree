@@ -48,30 +48,7 @@
     }
     h1 span { display: block; }
     h1 span + span { margin: .15em 0 0 .07em; color: #f8e3ef; }
-    .share {
-      position: absolute;
-      z-index: 2;
-      top: max(22px, env(safe-area-inset-top));
-      right: max(26px, env(safe-area-inset-right));
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 42px;
-      padding: 0 14px;
-      border: 1px solid #fce6fd27;
-      border-radius: 50px;
-      background: #17101fa6;
-      color: #f7e8f1;
-      font: inherit;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .share:hover { background: #2a1933; border-color: #fce6fd55; }
-    .share[hidden] { display: none; }
     :focus-visible { outline: 2px solid #fff2cf; outline-offset: 5px; }
-    .share-mark { position: relative; width: 15px; height: 15px; }
-    .share-mark::before { content: ""; position: absolute; inset: 6px 1px 0; border: 1px solid; border-top: 0; border-radius: 0 0 2px 2px; }
-    .share-mark::after { content: "↑"; position: absolute; inset: -5px 0 auto; text-align: center; font: 16px/1 system-ui; }
     .color-control {
       position: absolute;
       z-index: 1;
@@ -108,8 +85,6 @@
     #hue::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid #fff; border-radius: 100%; background: var(--accent); box-shadow: 0 0 0 2px #170d20, 0 0 11px var(--accent); }
     .swatch { display: flex; height: 16px; justify-content: center; align-items: center; gap: 6px; font: 11px/1 ui-monospace, monospace; color: #e8d5e5; }
     .swatch::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-    .share-status { position: absolute; z-index: 3; top: max(76px, calc(env(safe-area-inset-top) + 54px)); right: max(26px, env(safe-area-inset-right)); margin: 0; font-size: 13px; }
-    .share-status:not(:empty) { background: #25182d; border: 1px solid #fce6fd38; border-radius: 10px; padding: 10px 13px; }
     @media (orientation: portrait) {
       .greeting { top: max(76px, 12%); left: 50%; width: 100%; transform: translateX(-50%); text-align: center; }
       .greeting-decoration { width: 120px; margin: 0 auto 12px; }
@@ -130,8 +105,6 @@
       .color-control { width: 93px; padding: 11px 8px; border-radius: 17px; }
       .slider-space { height: clamp(64px, 34vh, 162px); margin: 4px 0; }
       #hue { width: clamp(64px, 34vh, 162px); }
-      .share { top: max(8px, env(safe-area-inset-top)); min-height: 36px; }
-      .share-status { top: max(51px, calc(env(safe-area-inset-top) + 44px)); }
     }
     @media (orientation: portrait) and (max-height: 580px) {
       .greeting { top: max(58px, 10%); }
@@ -147,8 +120,6 @@
       <div class="greeting-decoration" aria-hidden="true"><i></i></div>
       <h1 lang="en"><span>Merry</span> <span>Christmas</span></h1>
     </header>
-    <button class="share" id="share" type="button" hidden><span class="share-mark" aria-hidden="true"></span>分享</button>
-    <p class="share-status" id="share-status" role="status"></p>
     <section class="color-control">
       <label for="hue">树灯颜色</label>
       <div class="slider-space"><input id="hue" type="range" min="0" max="360" value="326"></div>
@@ -160,8 +131,6 @@
     const ctx = canvas.getContext('2d', { alpha: true });
     const slider = document.querySelector('#hue');
     const swatch = document.querySelector('#swatch');
-    const share = document.querySelector('#share');
-    const shareStatus = document.querySelector('#share-status');
     const smallScreen = matchMedia('(max-width: 850px), (max-height: 540px)');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const TAU = Math.PI * 2;
@@ -213,10 +182,14 @@
         image: random() < .60 ? gold : random() < .78 ? silver : violet
       };
     });
-    const tree = particles(4140, i => {
+    const tree = particles(5740, i => {
       const base = i < 565;
       const ribbon = i < 3200;
-      const height = base ? .967 + spread() * .055 : random() ** .73;
+      let height;
+      if (base) height = .967 + spread() * .055;
+      // A tapered cluster fills the gaps between the lower coils.
+      else if (i >= 4140) height = .71 + spread() * .27;
+      else height = random() ** .73;
       return {
         height, angle: ribbon && !base ? height * TAU * 5.1 + spread() * .67 : random() * TAU,
         radius: ribbon ? 1 + spread() * .25 : .12 + .83 * Math.sqrt(random()),
@@ -420,31 +393,6 @@
       requestAnimationFrame(animate);
     }
 
-    let clearStatus;
-    if (location.protocol === 'https:' || location.protocol === 'http:') {
-      share.hidden = false;
-      share.addEventListener('click', async () => {
-        const url = new URL(location.href);
-        if (hue === 326) url.searchParams.delete('color');
-        else url.searchParams.set('color', hue);
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: 'Merry Christmas · 粒子圣诞树', url: url.href });
-            return;
-          } catch (error) {
-            if (error.name === 'AbortError') return;
-          }
-        }
-        try {
-          await navigator.clipboard.writeText(url.href);
-          shareStatus.textContent = '链接已复制';
-          clearTimeout(clearStatus);
-          clearStatus = setTimeout(() => { shareStatus.textContent = ''; }, 2600);
-        } catch {
-          window.prompt('复制圣诞树链接', url.href);
-        }
-      });
-    }
   </script>
 </body>
 </html>
