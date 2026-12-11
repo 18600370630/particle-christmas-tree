@@ -661,29 +661,35 @@
     let treeEffect = null;
     let previousTreeTap = null;
 
-    function restartHueCycle() {
+    function restartHueCycle(immediate = false) {
       hueAnimation = null;
-      nextHueAt = elapsed + turnDuration;
+      nextHueAt = immediate ? elapsed : elapsed + turnDuration;
+    }
+
+    function setAutomaticHue(tint) {
+      if (tint === hue) return;
+      slider.value = tint;
+      updateColor();
     }
 
     function advanceAutomaticHue() {
       if (openingActive || treeEffect || hueDragging) return;
+      if (hueAnimation && elapsed >= nextHueAt) {
+        setAutomaticHue(hueAnimation.target);
+        hueAnimation = null;
+      }
       if (!hueAnimation && elapsed >= nextHueAt) {
         if (hue >= 360) hueDirection = -1;
         else if (hue <= 0) hueDirection = 1;
         const target = hueDirection > 0 ? 60 * (Math.floor(hue / 60) + 1) : 60 * (Math.ceil(hue / 60) - 1);
-        hueAnimation = { from: hue, target, began: animationTime };
-        nextHueAt = elapsed + turnDuration;
+        hueAnimation = { from: hue, target, began: nextHueAt };
+        nextHueAt += turnDuration;
       }
       if (!hueAnimation) return;
       const { from, target, began } = hueAnimation;
-      const progress = ease(0, .91, animationTime - began);
-      const tint = Math.round(from + (target - from) * progress);
-      if (tint !== hue) {
-        slider.value = tint;
-        updateColor();
-      }
-      if (progress === 1) hueAnimation = null;
+      const turn = Math.min(1, (elapsed - began) / turnDuration);
+      const progress = 1 - (1 - turn) ** 4;
+      setAutomaticHue(Math.round(from + (target - from) * progress));
     }
 
     function shatterExtent(time) {
@@ -734,17 +740,17 @@
       stage.style.removeProperty('--opening-controls');
       openingButton.hidden = true;
       treeTarget.hidden = false;
-      restartHueCycle();
+      restartHueCycle(!hasExplicitHue);
     }
 
     function animate(frame) {
       requestAnimationFrame(animate);
       if (document.hidden) return;
-      const delta = lastFrame === undefined ? 0 : Math.min(frame - lastFrame, 100);
+      const delta = lastFrame === undefined ? 0 : Math.min(frame - lastFrame, 200);
       lastFrame = frame;
       const quiet = reducedMotion.matches;
       animationTime += delta * .001;
-      elapsed += Math.min(delta, 50) * (quiet ? .00027 : .001);
+      elapsed += delta * (quiet ? .00027 : .001);
       if (openingActive) openingTime += delta * .001;
       if (openingActive && openingTime >= openingDuration) finishOpening();
       const gatheringTime = treeEffect && treeEffect.gatheredAt !== null ? buildStart - .86 + animationTime - treeEffect.gatheredAt : null;
@@ -790,7 +796,8 @@
     }
 
     const startingHue = new URL(location.href).searchParams.get('color');
-    if (startingHue !== null && /^\d{1,3}$/.test(startingHue) && Number(startingHue) <= 360) slider.value = startingHue;
+    const hasExplicitHue = startingHue !== null && /^\d{1,3}$/.test(startingHue) && Number(startingHue) <= 360;
+    if (hasExplicitHue) slider.value = startingHue;
     slider.addEventListener('input', () => {
       restartHueCycle();
       updateColor();
