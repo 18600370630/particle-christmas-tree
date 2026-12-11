@@ -223,12 +223,6 @@
     const tailCount = 345;
     const tailStart = .927;
     const tailFade = height => 1 - ease(tailStart, 1, height);
-    const ribbonSections = [{ from: 0, to: tailStart, opacity: 1 }];
-    for (let i = 0; i < 8; i++) {
-      const step = (1 - tailStart) / 8;
-      const from = tailStart + step * i;
-      ribbonSections.push({ from, to: from + step, opacity: tailFade(from + step / 2) });
-    }
     const treeWidthScale = 1.17;
     const treeRotationSpeed = .38;
     const cameraElevation = 25 * Math.PI / 180;
@@ -294,6 +288,7 @@
     let floorFlare;
     let floorTrailColor;
     let openingColors;
+    let openingSprites;
     function hueToHex(angle, saturation, lightness) {
       const amplitude = saturation * Math.min(lightness, 1 - lightness);
       const wrapped = (angle % 360 + 360) % 360;
@@ -344,13 +339,14 @@
       document.documentElement.style.setProperty('--accent', accent);
       swatch.value = accent.toUpperCase();
       slider.setAttribute('aria-valuetext', `${hue} 度`);
-      ribbonColors = tintOffsets.map(offset => makeSprite(hueToHex(hue + offset, .91, offset === 0 ? .84 : .75)));
+      ribbonColors = tintOffsets.map(offset => makeSprite(hueToHex(hue + offset, .91, offset === 0 ? .79 : .74)));
       ribbonHaze = makeSprite(hueToHex(hue, .75, .51), 'haze');
       floorGlow = makeSprite(hueToHex(hue, .91, .73));
       floorLight = makeSprite(hueToHex(hue, .76, .88));
       floorTrailColor = hueToHex(hue, .93, .82);
       floorFlare = makeSprite(floorTrailColor, 'flare');
       openingColors = openingHueOffsets.map(offset => hueToHex(hue + offset, .95, .72));
+      openingSprites = openingColors.map(color => makeSprite(color));
       tintFloor();
     }
 
@@ -427,44 +423,6 @@
       return (complete + next * ease(.04, .88, (winding - complete) / next)) / ribbonTurns;
     }
 
-    function drawRibbonSection(rotation, front, opacity, minimumHeight, maximumHeight) {
-      const { center, treeTop, treeHeight } = scene;
-      const firstHalf = Math.floor((rotation + minimumHeight * ribbonArc) / Math.PI);
-      const lastHalf = Math.floor((rotation + maximumHeight * ribbonArc) / Math.PI);
-      // Trace both edges of the same twisted strip that carries the particles.
-      for (const [edge, alpha] of [[1, .05], [.79, .064], [.48, .10]]) {
-        ctx.beginPath();
-        for (let half = firstHalf; half <= lastHalf; half++) {
-          if ((half % 2 === 0) !== front) continue;
-          const start = Math.max(minimumHeight, (half * Math.PI - rotation) / ribbonArc);
-          const end = Math.min(maximumHeight, ((half + 1) * Math.PI - rotation) / ribbonArc);
-          if (end <= start) continue;
-          const steps = Math.max(1, Math.ceil((end - start) * 310));
-          for (const side of [1, -1]) {
-            for (let i = 0; i <= steps; i++) {
-              const progress = side === 1 ? i / steps : 1 - i / steps;
-              const height = start + (end - start) * progress;
-              const a = height * ribbonArc + rotation;
-              const depth = Math.sin(a);
-              const offset = side * edge * ribbonWidth(height);
-              const radius = coneRadius(height) + offset * .72;
-              const worldDepth = depth * radius;
-              const worldHeight = height + offset * (.49 + .19 * depth);
-              const scale = viewScale(worldHeight, worldDepth);
-              const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * scale;
-              const y = treeTop + treeHeight * viewedHeight(worldHeight, worldDepth, scale);
-              if (side === 1 && i === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            }
-          }
-          ctx.closePath();
-        }
-        ctx.globalAlpha = alpha * (front ? 1 : .49) * opacity;
-        ctx.fillStyle = `hsl(${hue} 54% ${front ? 91 : 76}%)`;
-        ctx.fill();
-      }
-    }
-
     function drawTree(time, intro = null, quiet = false) {
       const { width, height, center, treeTop, treeHeight, size, detail } = scene;
       const angle = time * treeRotationSpeed;
@@ -473,14 +431,8 @@
       const ribbonLimit = assembling ? 1 - buildProgress(intro - .09) : 0;
       if (ribbonLimit < 1) {
         const hazeWidth = treeHeight * 1.02 * treeWidthScale;
-        ctx.globalAlpha = .16 * (1 - ribbonLimit);
+        ctx.globalAlpha = .09 * (1 - ribbonLimit);
         ctx.drawImage(ribbonHaze, center - hazeWidth / 2, treeTop + treeHeight * .06, hazeWidth, treeHeight * 1.05);
-        for (const front of [false, true]) {
-          for (const section of ribbonSections) {
-            const start = Math.max(ribbonLimit, section.from);
-            if (start < section.to) drawRibbonSection(rotation, front, section.opacity, start, section.to);
-          }
-        }
       }
       const orbitSize = Math.min(width * .76, Math.max(width * .57, treeHeight * 1.28));
       for (let i = 0; i < tree.length; i++) {
@@ -526,12 +478,14 @@
           }
         }
         const pulse = .70 + .30 * Math.sin(p.phase + time * (2.1 + p.bright * 3.4));
-        const alpha = Math.min(1, (pulse + approaching * .35) * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.69 + depth * .28) * visibility * p.tailLight);
-        const diameter = p.size * size * scale * (1 + depth * .12 + approaching * .35);
-        const image = p.bright > .81 ? white : ribbonColors[p.tint];
+        const joining = assembling && p.ribbon ? (1 - ease(.018, .098, Math.abs(p.height - ribbonLimit))) * ease(.42, .87, arrival) : 0;
+        const frontLight = p.ribbon ? Math.max(0, depth) * p.height : 0;
+        const alpha = Math.min(1, (pulse + frontLight * .31 + approaching * .35 + joining * .28) * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.69 + depth * .28) * visibility * p.tailLight);
+        const diameter = p.size * size * scale * (1 + depth * .12 + frontLight * .31 + approaching * .35);
+        const image = p.bright > .91 ? white : ribbonColors[p.tint];
         dot(image, x, y, diameter, alpha);
-        if (p.ribbon && i % 85 === 0) dot(flare, x, y, diameter * 2.65, alpha * .51);
-        if (p.ribbon && i % 41 === 0 && approaching > .25) dot(image, x, y, diameter * 3.4, alpha * approaching * .52);
+        if (p.ribbon && i % 85 === 0) dot(flare, x, y, diameter * 2.65, alpha * .40);
+        if (p.ribbon && i % 41 === 0 && approaching + joining > .25) dot(image, x, y, diameter * 3.0, alpha * Math.max(approaching, joining) * .49);
       }
     }
 
@@ -573,43 +527,25 @@
         const expansion = ease(.08 + delay, 1.84 + delay, time);
         const opacity = ease(.08 + delay, .47 + delay, time) * clearing;
         if (opacity < .015) continue;
-        const color = openingColors[ring];
         const radius = span * (.06 + .91 * expansion) / (1 + ring * .23);
         const vertical = radius * (.34 + ring * .095);
         const tilt = -.53 + ring * .33 + expansion * .18;
         const phase = (ring * 1.73 - time * (2.7 + ring * .36)) % TAU;
         const cosTilt = Math.cos(tilt);
         const sinTilt = Math.sin(tilt);
-        const arcPaint = ctx.createLinearGradient(center - radius, centerY + vertical, center + radius, centerY - vertical);
-        arcPaint.addColorStop(0, color + '22');
-        arcPaint.addColorStop(.30, color);
-        arcPaint.addColorStop(.63, '#fff5dc');
-        arcPaint.addColorStop(.83, openingColors[(ring + 1) % openingColors.length]);
-        arcPaint.addColorStop(1, color + '55');
-        ctx.beginPath();
-        ctx.ellipse(center, centerY, radius, vertical, tilt, phase, phase + TAU * .79);
-        ctx.strokeStyle = arcPaint;
-        ctx.lineCap = 'round';
-        ctx.globalAlpha = opacity * .09;
-        ctx.lineWidth = Math.max(5, 19 * size * expansion);
-        ctx.stroke();
-        ctx.globalAlpha = opacity * .25;
-        ctx.lineWidth = Math.max(2, 7 * size * expansion);
-        ctx.stroke();
-        ctx.globalAlpha = opacity * .79;
-        ctx.lineWidth = Math.max(1, 2.65 * size);
-        ctx.stroke();
         for (let i = ring; i < openingDust.length; i += openingColors.length) {
           const p = openingDust[i];
           const angle = phase + p.position * TAU * .79;
-          const radial = radius * (1 + p.radial * (.09 + .23 * rush));
+          const scattered = Math.floor(i / openingColors.length) % 4 === 0;
+          const radial = radius * (1 + p.radial * (scattered ? .12 + .23 * rush : .045 + .048 * rush));
           const horizontal = Math.cos(angle) * radial;
-          const elevation = Math.sin(angle) * vertical + p.lift * radius * .21;
+          const elevation = Math.sin(angle) * vertical + p.lift * radius * (scattered ? .21 : .055);
           const x = center + horizontal * cosTilt - elevation * sinTilt;
           const y = centerY + horizontal * sinTilt + elevation * cosTilt;
           const brightness = opacity * p.light;
-          dot(i % 7 === 0 ? white : ribbonColors[i % ribbonColors.length], x, y, p.size * size * (1 + .96 * rush), brightness);
-          if (i % 53 === 0) dot(flare, x, y, p.size * size * (2.6 + rush * 2.3), brightness * .67);
+          const sprite = i % 13 === 0 ? white : scattered ? ribbonColors[i % ribbonColors.length] : openingSprites[ring];
+          dot(sprite, x, y, p.size * size * (1 + .96 * rush), brightness);
+          if (i % 53 === 0) dot(sprite, x, y, p.size * size * (2.6 + rush * 2.3), brightness * .55);
         }
       }
       if (rush > .035) {
@@ -637,25 +573,6 @@
       dot(starHalo, center, glowY, Math.max(37, span * (.09 + rush * .12)), core * .55);
       dot(flare, center, glowY, Math.max(14, span * (.039 + rush * .055)), core * .79);
       dot(white, center, glowY, Math.max(3, span * .009), core);
-    }
-
-    function drawBuildSpark(time, rotation) {
-      const { center, treeTop, treeHeight, size } = scene;
-      if (time < buildStart || time > buildStart + buildDuration) return;
-      const progress = buildProgress(time);
-      for (let i = 36; i >= 0; i--) {
-        const level = 1 - progress + i * .0024;
-        if (level > 1) continue;
-        const angle = level * ribbonArc + rotation;
-        const radius = coneRadius(level);
-        const depth = Math.sin(angle) * radius;
-        const scale = viewScale(level, depth);
-        const x = center + Math.cos(angle) * radius * treeHeight * treeWidthScale * scale;
-        const y = treeTop + treeHeight * viewedHeight(level, depth, scale);
-        const opacity = (1 - i / 37) ** 1.8;
-        dot(ribbonColors[i % ribbonColors.length], x, y, size * (5 + 9 * opacity), .76 * opacity);
-        if (i < 5) dot(i === 0 ? flare : white, x, y, size * (17 - i * 2), opacity * .62);
-      }
     }
 
     function drawCrownSpark(time, quiet) {
@@ -724,7 +641,6 @@
           dot(white, scene.center, scene.floorY, scene.treeHeight * .021, seed);
         }
         if (openingTime > buildStart - .80) drawTree(elapsed, openingTime, quiet);
-        if (!quiet) drawBuildSpark(openingTime, (elapsed * treeRotationSpeed) % TAU);
         if (starFade > .01) drawStar(elapsed, starFade);
         drawCrownSpark(openingTime, quiet);
         stage.style.setProperty('--opening-controls', ease(crownStart + .30, openingDuration - .08, openingTime));
