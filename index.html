@@ -31,23 +31,23 @@
     .greeting {
       position: absolute;
       z-index: 1;
-      left: 7.4%;
-      top: 34%;
+      left: max(4.5%, calc(env(safe-area-inset-left) + 17px));
+      top: max(30px, calc(env(safe-area-inset-top) + 12px));
       text-shadow: 0 0 34px #f0bfea47;
     }
-    .greeting-decoration { display: flex; align-items: center; gap: 11px; width: 106px; margin: 0 0 22px 4px; color: #e4bc87; }
+    .greeting-decoration { display: flex; align-items: center; gap: 8px; width: 72px; margin: 0 0 10px 4px; color: #e4bc87; }
     .greeting-decoration::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, #e4bc8790, transparent); }
-    .greeting-decoration i { width: 13px; height: 13px; background: currentColor; clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%); }
+    .greeting-decoration i { width: 9px; height: 9px; background: currentColor; clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%); }
     h1 {
       margin: 0;
       font-family: "Pinyon Script", "Edwardian Script ITC", "Brush Script MT", cursive;
-      font-size: clamp(69px, min(9vw, 15vh), 150px);
+      font-size: clamp(33px, 4.2vw, 64px);
       font-weight: 400;
-      line-height: .81;
+      line-height: .95;
       letter-spacing: -.022em;
+      white-space: nowrap;
     }
-    h1 span { display: block; }
-    h1 span + span { margin: .15em 0 0 .07em; color: #f8e3ef; }
+    h1 span + span { margin-left: .1em; color: #f8e3ef; }
     :focus-visible { outline: 2px solid #fff2cf; outline-offset: 5px; }
     .color-control {
       position: absolute;
@@ -86,12 +86,7 @@
     .swatch { display: flex; height: 16px; justify-content: center; align-items: center; gap: 6px; font: 11px/1 ui-monospace, monospace; color: #e8d5e5; }
     .swatch::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
     @media (orientation: portrait) {
-      .greeting { top: max(76px, 12%); left: 50%; width: 100%; transform: translateX(-50%); text-align: center; }
-      .greeting-decoration { width: 120px; margin: 0 auto 12px; }
-      .greeting-decoration::before { content: ""; flex: 1; height: 1px; background: linear-gradient(to left, #e4bc8790, transparent); }
-      h1 { font-size: clamp(45px, min(12.6vw, 8vh), 110px); line-height: .95; white-space: nowrap; }
-      h1 span { display: inline; }
-      h1 span + span { margin: 0 0 0 .12em; }
+      h1 { font-size: clamp(31px, 7.8vw, 53px); }
       .color-control { top: auto; right: auto; bottom: max(19px, calc(env(safe-area-inset-bottom) + 10px)); left: 50%; width: min(78%, 334px); padding: 10px 16px 5px; transform: translateX(-50%); text-align: left; }
       .color-control label { float: left; }
       .swatch { position: absolute; top: 13px; right: 16px; }
@@ -99,16 +94,14 @@
       #hue { width: 100%; transform: translate(-50%, -50%); }
     }
     @media (orientation: landscape) and (max-height: 540px) {
-      .greeting { left: max(6.4%, calc(env(safe-area-inset-left) + 10px)); top: 34%; }
-      .greeting-decoration { margin-bottom: 13px; }
-      h1 { font-size: clamp(42px, min(9vw, 16vh), 82px); }
+      .greeting { top: max(19px, calc(env(safe-area-inset-top) + 8px)); }
+      .greeting-decoration { margin-bottom: 6px; }
+      h1 { font-size: clamp(30px, 4.4vw, 49px); }
       .color-control { width: 93px; padding: 11px 8px; border-radius: 17px; }
       .slider-space { height: clamp(64px, 34vh, 162px); margin: 4px 0; }
       #hue { width: clamp(64px, 34vh, 162px); }
     }
     @media (orientation: portrait) and (max-height: 580px) {
-      .greeting { top: max(58px, 10%); }
-      .greeting-decoration { margin-bottom: 8px; }
       .color-control { bottom: max(10px, env(safe-area-inset-bottom)); }
     }
   </style>
@@ -121,7 +114,7 @@
       <h1 lang="en"><span>Merry</span> <span>Christmas</span></h1>
     </header>
     <section class="color-control">
-      <label for="hue">树灯颜色</label>
+      <label for="hue">灯光颜色</label>
       <div class="slider-space"><input id="hue" type="range" min="0" max="360" value="326"></div>
       <output class="swatch" for="hue" id="swatch" aria-hidden="true">#FF8CC6</output>
     </section>
@@ -164,36 +157,36 @@
 
     const silver = makeSprite('#f1dcff');
     const white = makeSprite('#fff6f1');
-    const violet = makeSprite('#b6a2eb');
     const gold = makeSprite('#f6cc91');
     const flare = makeSprite('#ffe0aa', 'flare');
     const starHalo = makeSprite('#ffd277', 'haze');
-    const floorHalo = makeSprite('#b67aa6', 'haze');
     const snow = particles(1020, () => ({
       x: random(), y: random(), depth: random(), phase: random() * TAU,
       size: 1.45 + random() ** 2.9 * 4.1, bright: .25 + random() ** 1.8 * .69
     }));
-    const ground = particles(3650, () => {
+    const orbitCount = 3650;
+    const ground = particles(orbitCount + 1550, i => {
+      const edge = i >= orbitCount;
       const ring = random() < .58;
-      const radius = ring ? .15 + Math.floor(random() * 10) * .077 + spread() * .09 : Math.sqrt(random()) * .98;
+      let radius = Math.sqrt(random()) * .98;
+      if (edge) radius = random() ** .72;
+      else if (ring) radius = .15 + Math.floor(random() * 10) * .077 + spread() * .09;
       return {
         radius, angle: random() * TAU, rise: spread() * .28, speed: .035 + (1 - radius) * .19,
         size: 1.5 + random() ** 2.8 * 4.1, light: .30 + random() ** 1.7 * .67, phase: random() * TAU,
-        image: random() < .60 ? gold : random() < .78 ? silver : violet
+        pale: random() < .46, edge
       };
     });
-    const tree = particles(5740, i => {
+    const ribbonTurns = 6.8;
+    const ribbonCount = 4750;
+    const tree = particles(ribbonCount + 1120, i => {
       const base = i < 565;
-      const ribbon = i < 3200;
-      let height;
-      if (base) height = .967 + spread() * .055;
-      // A tapered cluster fills the gaps between the lower coils.
-      else if (i >= 4140) height = .71 + spread() * .27;
-      else height = random() ** .73;
+      const ribbon = i < ribbonCount;
+      const height = base ? .967 + spread() * .055 : random() ** .73;
       return {
-        height, angle: ribbon && !base ? height * TAU * 5.1 + spread() * .67 : random() * TAU,
-        radius: ribbon ? 1 + spread() * .25 : .12 + .83 * Math.sqrt(random()),
-        lift: spread() * (ribbon ? .057 : .13), size: 1.55 + random() ** 2.45 * 4.7,
+        height, angle: ribbon && !base ? height * TAU * ribbonTurns + spread() * .67 : random() * TAU,
+        radius: ribbon ? 1 + spread() * .30 : .12 + .83 * Math.sqrt(random()),
+        lift: spread() * (ribbon ? .063 : .13), size: 1.55 + random() ** 2.45 * 4.7,
         bright: random(), phase: random() * TAU, ribbon, drift: ribbon ? 1 : .65 + random() * .56
       };
     }).sort((a, b) => a.height - b.height);
@@ -207,14 +200,14 @@
       canvas.width = Math.max(1, Math.round(width * pixelRatio));
       canvas.height = Math.max(1, Math.round(height * pixelRatio));
       ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      const center = width * (portrait ? .50 : .595);
-      const treeTop = height * (portrait ? (short ? .31 : .285) : .21);
-      const treeHeight = Math.min(height * (portrait ? .42 : .51), width * (portrait ? .96 : .43));
+      const center = width * (portrait ? .50 : .525);
+      const treeTop = height * (portrait ? (short ? .25 : .22) : .20);
+      const treeHeight = Math.min(height * (portrait ? .47 : .52), width * (portrait ? .97 : .43));
       Object.assign(scene, {
         width, height, center, treeTop, treeHeight,
         floorY: treeTop + treeHeight * 1.06,
-        floorWidth: Math.min(treeHeight * 1.55, width * (portrait ? .82 : .62)),
-        floorHeight: treeHeight * .38,
+        floorWidth: Math.max(treeHeight * 1.48, width * .73),
+        floorHeight: treeHeight * .48,
         detail: smallScreen.matches ? .59 : 1,
         size: Math.max(.62, Math.min(1.35, treeHeight / 360))
       });
@@ -224,6 +217,9 @@
     let ribbonGlow;
     let ribbonLight;
     let ribbonHaze;
+    let floorGlow;
+    let floorLight;
+    let floorFlare;
     function hueToHex(angle, saturation, lightness) {
       const amplitude = saturation * Math.min(lightness, 1 - lightness);
       const byte = offset => {
@@ -242,6 +238,9 @@
       ribbonGlow = makeSprite(hueToHex(hue, 1, .70));
       ribbonLight = makeSprite(hueToHex(hue, .96, .91));
       ribbonHaze = makeSprite(hueToHex(hue, .75, .51), 'haze');
+      floorGlow = makeSprite(hueToHex(hue, .81, .67));
+      floorLight = makeSprite(hueToHex(hue, .70, .83));
+      floorFlare = makeSprite(hueToHex(hue, .83, .75), 'flare');
     }
 
     function dot(image, x, y, size, opacity) {
@@ -264,29 +263,37 @@
     }
 
     function drawGround(time) {
-      const { center, floorY, floorWidth, floorHeight, detail, size } = scene;
-      ctx.globalAlpha = .18;
-      ctx.drawImage(floorHalo, center - floorWidth, floorY - floorHeight * 1.05, floorWidth * 2, floorHeight * 2.35);
+      const { width, height, center, floorY, floorWidth, floorHeight, detail, size } = scene;
+      ctx.globalAlpha = .14;
+      ctx.drawImage(ribbonHaze, center - floorWidth, floorY - floorHeight * 1.05, floorWidth * 2, floorHeight * 2.35);
+      ctx.strokeStyle = `hsl(${hue} 58% 75%)`;
       for (let i = 1; i <= 6; i++) {
         const radius = .16 + i * .116;
         ctx.globalAlpha = .069 - i * .007;
         ctx.lineWidth = 1;
-        ctx.strokeStyle = i % 2 === 0 ? '#e9ac9d' : '#cbb2e3';
         ctx.beginPath();
         ctx.ellipse(center, floorY + i * 2 * size, floorWidth * radius, floorHeight * radius * .77, -.047, 0, TAU);
         ctx.stroke();
       }
-      const count = Math.floor(ground.length * detail);
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < ground.length; i++) {
+        if (detail < 1 && i % 5 > 2) continue;
         const p = ground[i];
+        const image = p.pale ? floorLight : floorGlow;
+        const twinkle = .71 + .24 * Math.sin(time * 2.2 + p.phase);
+        if (p.edge) {
+          const x = (p.angle / TAU + time * p.speed * .011) % 1 * width;
+          const y = height * (.64 + p.radius * .37);
+          dot(image, x, y, p.size * size * 1.08, p.light * twinkle * (.22 + p.radius * .58));
+          continue;
+        }
         const a = p.angle + time * p.speed;
         const depth = Math.sin(a);
         const x = center + Math.cos(a) * p.radius * floorWidth * (1 + depth * .13);
         const y = floorY + (depth * p.radius + p.rise) * floorHeight - (x - center) * .046;
-        const alpha = p.light * (.71 + .24 * Math.sin(time * 2.2 + p.phase) + depth * .06) * (1 - p.radius * .45);
+        const alpha = p.light * (twinkle + depth * .06) * (1 - p.radius * .45);
         const diameter = p.size * (1 + depth * .12) * size;
-        dot(p.image, x, y, diameter, alpha);
-        if (i % 115 === 0) dot(flare, x, y, diameter * 3.2, alpha * .65);
+        dot(image, x, y, diameter, alpha);
+        if (i % 115 === 0) dot(floorFlare, x, y, diameter * 3.2, alpha * .65);
       }
     }
 
@@ -300,7 +307,7 @@
         ctx.beginPath();
         for (let i = 0; i <= 300; i++) {
           const height = i / 300;
-          const a = height * TAU * 5.1 + time * .57;
+          const a = height * TAU * ribbonTurns + time * .57;
           const radius = coneRadius(height);
           const x = center + Math.cos(a) * radius;
           const y = treeTop + treeHeight * height + Math.sin(a) * radius * .26;
@@ -308,8 +315,8 @@
           else ctx.lineTo(x, y);
         }
         ctx.strokeStyle = `hsl(${hue} 95% ${[62, 78, 92][pass]}%)`;
-        ctx.lineWidth = [.035 * treeHeight, .015 * treeHeight, 1.15 * size][pass];
-        ctx.globalAlpha = [.062, .16, .43][pass];
+        ctx.lineWidth = [.049 * treeHeight, .021 * treeHeight, 1.9 * size][pass];
+        ctx.globalAlpha = [.072, .20, .52][pass];
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.stroke();
