@@ -30,11 +30,9 @@
     .scene[data-opening] .greeting,
     .scene[data-opening] .color-control:not(:focus-within) { opacity: var(--opening-controls, 0); }
     .scene[data-opening] .color-control:not(:focus-within) { pointer-events: none; }
-    .opening-button {
+    .opening-button, .music-button {
       position: absolute;
       z-index: 2;
-      left: max(4.5%, calc(env(safe-area-inset-left) + 17px));
-      bottom: max(22px, calc(env(safe-area-inset-bottom) + 10px));
       min-height: 40px;
       padding: 0 13px;
       border: 1px solid #f0d2f547;
@@ -46,7 +44,10 @@
       cursor: pointer;
       touch-action: manipulation;
     }
-    .opening-button:hover { background: #211529; border-color: #f0d2f57d; }
+    .opening-button { left: max(4.5%, calc(env(safe-area-inset-left) + 17px)); bottom: max(22px, calc(env(safe-area-inset-bottom) + 10px)); }
+    .music-button { top: max(24px, calc(env(safe-area-inset-top) + 8px)); right: max(4.5%, calc(env(safe-area-inset-right) + 12px)); }
+    .music-button span:first-child { margin-right: 5px; color: #f4c6eb; }
+    .opening-button:hover, .music-button:hover { background: #211529; border-color: #f0d2f57d; }
     .greeting {
       position: absolute;
       z-index: 1;
@@ -106,7 +107,8 @@
     .swatch::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
     @media (orientation: portrait) {
       h1 { font-size: clamp(31px, 7.8vw, 53px); }
-      .opening-button { left: auto; right: max(12px, env(safe-area-inset-right)); top: max(16px, calc(env(safe-area-inset-top) + 8px)); bottom: auto; min-height: 44px; }
+      .opening-button, .music-button { min-height: 44px; }
+      .music-button { top: max(16px, calc(env(safe-area-inset-top) + 8px)); }
       .color-control { top: auto; right: auto; bottom: max(19px, calc(env(safe-area-inset-bottom) + 10px)); left: 50%; width: min(78%, 334px); padding: 10px 16px 5px; transform: translateX(-50%); text-align: left; }
       .color-control label { float: left; }
       .swatch { position: absolute; top: 13px; right: 16px; }
@@ -129,7 +131,9 @@
 <body>
   <main class="scene">
     <canvas id="night" aria-hidden="true"></canvas>
-    <button class="opening-button" type="button" hidden>重播开场</button>
+    <button class="opening-button" type="button" hidden>跳过开场</button>
+    <button class="music-button" type="button" aria-controls="christmas-music" hidden><span aria-hidden="true">♪</span><span>播放音乐</span></button>
+    <audio id="christmas-music" src="./jingle-bells.mp3" preload="auto" loop></audio>
     <header class="greeting">
       <div class="greeting-decoration" aria-hidden="true"><i></i></div>
       <h1 lang="en"><span>Merry</span> <span>Christmas</span></h1>
@@ -145,6 +149,8 @@
     const canvas = document.querySelector('#night');
     const ctx = canvas.getContext('2d', { alpha: true });
     const openingButton = document.querySelector('.opening-button');
+    const musicButton = document.querySelector('.music-button');
+    const music = document.querySelector('#christmas-music');
     const slider = document.querySelector('#hue');
     const swatch = document.querySelector('#swatch');
     const smallScreen = matchMedia('(max-width: 850px), (max-height: 540px)');
@@ -602,19 +608,16 @@
     let openingActive = false;
 
     function startOpening() {
-      lastFrame = undefined;
-      openingTime = 0;
       openingActive = true;
       stage.setAttribute('data-opening', '');
-      stage.style.removeProperty('--opening-controls');
-      openingButton.textContent = '跳过开场';
+      openingButton.hidden = false;
     }
 
     function finishOpening() {
       openingActive = false;
       stage.removeAttribute('data-opening');
       stage.style.removeProperty('--opening-controls');
-      openingButton.textContent = '重播开场';
+      openingButton.hidden = true;
     }
 
     function animate(frame) {
@@ -655,13 +658,32 @@
     if (startingHue !== null && /^\d{1,3}$/.test(startingHue) && Number(startingHue) <= 360) slider.value = startingHue;
     slider.addEventListener('input', updateColor);
     updateColor();
+
+    const musicLabel = musicButton.lastElementChild;
+    function syncMusicButton() {
+      musicLabel.textContent = music.paused ? '播放音乐' : '暂停音乐';
+    }
+
+    function startMusicWhenVisible() {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', startMusicWhenVisible);
+      music.play().catch(syncMusicButton);
+    }
+
+    music.volume = .64;
+    musicButton.hidden = false;
+    music.addEventListener('play', syncMusicButton);
+    music.addEventListener('pause', syncMusicButton);
+    musicButton.addEventListener('click', () => {
+      if (music.paused) music.play().catch(syncMusicButton);
+      else music.pause();
+    });
+    document.addEventListener('visibilitychange', startMusicWhenVisible);
+    startMusicWhenVisible();
+
     if (ctx) {
       resize();
-      openingButton.hidden = false;
-      openingButton.addEventListener('click', () => {
-        if (openingActive) finishOpening();
-        else startOpening();
-      });
+      openingButton.addEventListener('click', finishOpening);
       addEventListener('resize', resize);
       document.addEventListener('visibilitychange', () => { lastFrame = undefined; });
       startOpening();
