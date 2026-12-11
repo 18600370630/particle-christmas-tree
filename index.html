@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080611">
+  <meta name="description" content="一棵在星夜旋转的粒子圣诞树，拖动光条，点亮你喜欢的颜色。">
+  <title>Merry Christmas · 粒子圣诞树</title>
+  <style>
+    @font-face { font-family: "Pinyon Script"; src: url(data:font/woff2;base64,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) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+    :root {
+      color-scheme: dark;
+      --accent: #ff8cc6;
+      --spectrum: linear-gradient(to right, #ff758a, #ffe883 16.67%, #7af4a3 33.33%, #79eaff 50%, #868bff 66.67%, #e98bff 83.33%, #ff758a);
+      font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #080611; color: #fff8fa; }
+    .scene {
+      position: relative;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 60% 68%, #25152d66, transparent 65%),
+        radial-gradient(ellipse at 73% 18%, #17122277, transparent 56%),
+        linear-gradient(155deg, #0b0915, #080611 58%, #0f0915);
+    }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .greeting {
+      position: absolute;
+      z-index: 1;
+      left: 7.4%;
+      top: 34%;
+      text-shadow: 0 0 34px #f0bfea47;
+    }
+    .greeting-decoration { display: flex; align-items: center; gap: 11px; width: 106px; margin: 0 0 22px 4px; color: #e4bc87; }
+    .greeting-decoration::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, #e4bc8790, transparent); }
+    .greeting-decoration i { width: 13px; height: 13px; background: currentColor; clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%); }
+    h1 {
+      margin: 0;
+      font-family: "Pinyon Script", "Edwardian Script ITC", "Brush Script MT", cursive;
+      font-size: clamp(69px, min(9vw, 15vh), 150px);
+      font-weight: 400;
+      line-height: .81;
+      letter-spacing: -.022em;
+    }
+    h1 span { display: block; }
+    h1 span + span { margin: .15em 0 0 .07em; color: #f8e3ef; }
+    .share {
+      position: absolute;
+      z-index: 2;
+      top: max(22px, env(safe-area-inset-top));
+      right: max(26px, env(safe-area-inset-right));
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 14px;
+      border: 1px solid #fce6fd27;
+      border-radius: 50px;
+      background: #17101fa6;
+      color: #f7e8f1;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .share:hover { background: #2a1933; border-color: #fce6fd55; }
+    .share[hidden] { display: none; }
+    :focus-visible { outline: 2px solid #fff2cf; outline-offset: 5px; }
+    .share-mark { position: relative; width: 15px; height: 15px; }
+    .share-mark::before { content: ""; position: absolute; inset: 6px 1px 0; border: 1px solid; border-top: 0; border-radius: 0 0 2px 2px; }
+    .share-mark::after { content: "↑"; position: absolute; inset: -5px 0 auto; text-align: center; font: 16px/1 system-ui; }
+    .color-control {
+      position: absolute;
+      z-index: 1;
+      right: max(4.5%, calc(env(safe-area-inset-right) + 12px));
+      top: 50%;
+      width: 116px;
+      padding: 17px 12px 16px;
+      transform: translateY(-50%);
+      border-radius: 22px;
+      border: 1px solid #f0d2f52e;
+      background: linear-gradient(155deg, #26192adf, #130d20e0);
+      box-shadow: 0 14px 40px #04020955, inset 0 1px #fff0ff0d;
+      text-align: center;
+    }
+    .color-control label { display: block; color: #fff2f8; font-size: 13px; letter-spacing: .09em; }
+    .slider-space { position: relative; height: 183px; margin: 13px 0 11px; }
+    #hue {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 175px;
+      height: 44px;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      margin: 0;
+      background: transparent;
+      appearance: none;
+      -webkit-appearance: none;
+      touch-action: none;
+      cursor: pointer;
+    }
+    #hue::-webkit-slider-runnable-track { height: 9px; border-radius: 10px; background: var(--spectrum); box-shadow: 0 0 15px #e692fd41; }
+    #hue::-moz-range-track { height: 9px; border-radius: 10px; background: var(--spectrum); box-shadow: 0 0 15px #e692fd41; }
+    #hue::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin-top: -6.5px; border: 2px solid #fff; border-radius: 100%; background: var(--accent); box-shadow: 0 0 0 2px #170d20, 0 0 11px var(--accent); }
+    #hue::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid #fff; border-radius: 100%; background: var(--accent); box-shadow: 0 0 0 2px #170d20, 0 0 11px var(--accent); }
+    .swatch { display: flex; height: 16px; justify-content: center; align-items: center; gap: 6px; font: 11px/1 ui-monospace, monospace; color: #e8d5e5; }
+    .swatch::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .share-status { position: absolute; z-index: 3; top: max(76px, calc(env(safe-area-inset-top) + 54px)); right: max(26px, env(safe-area-inset-right)); margin: 0; font-size: 13px; }
+    .share-status:not(:empty) { background: #25182d; border: 1px solid #fce6fd38; border-radius: 10px; padding: 10px 13px; }
+    @media (orientation: portrait) {
+      .greeting { top: max(76px, 12%); left: 50%; width: 100%; transform: translateX(-50%); text-align: center; }
+      .greeting-decoration { width: 120px; margin: 0 auto 12px; }
+      .greeting-decoration::before { content: ""; flex: 1; height: 1px; background: linear-gradient(to left, #e4bc8790, transparent); }
+      h1 { font-size: clamp(45px, min(12.6vw, 8vh), 110px); line-height: .95; white-space: nowrap; }
+      h1 span { display: inline; }
+      h1 span + span { margin: 0 0 0 .12em; }
+      .color-control { top: auto; right: auto; bottom: max(19px, calc(env(safe-area-inset-bottom) + 10px)); left: 50%; width: min(78%, 334px); padding: 10px 16px 5px; transform: translateX(-50%); text-align: left; }
+      .color-control label { float: left; }
+      .swatch { position: absolute; top: 13px; right: 16px; }
+      .slider-space { height: 44px; margin: 13px 0 0; }
+      #hue { width: 100%; transform: translate(-50%, -50%); }
+    }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .greeting { left: max(6.4%, calc(env(safe-area-inset-left) + 10px)); top: 34%; }
+      .greeting-decoration { margin-bottom: 13px; }
+      h1 { font-size: clamp(42px, min(9vw, 16vh), 82px); }
+      .color-control { width: 93px; padding: 11px 8px; border-radius: 17px; }
+      .slider-space { height: clamp(64px, 34vh, 162px); margin: 4px 0; }
+      #hue { width: clamp(64px, 34vh, 162px); }
+      .share { top: max(8px, env(safe-area-inset-top)); min-height: 36px; }
+      .share-status { top: max(51px, calc(env(safe-area-inset-top) + 44px)); }
+    }
+    @media (orientation: portrait) and (max-height: 580px) {
+      .greeting { top: max(58px, 10%); }
+      .greeting-decoration { margin-bottom: 8px; }
+      .color-control { bottom: max(10px, env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <canvas id="night" aria-hidden="true"></canvas>
+    <header class="greeting">
+      <div class="greeting-decoration" aria-hidden="true"><i></i></div>
+      <h1 lang="en"><span>Merry</span> <span>Christmas</span></h1>
+    </header>
+    <button class="share" id="share" type="button" hidden><span class="share-mark" aria-hidden="true"></span>分享</button>
+    <p class="share-status" id="share-status" role="status"></p>
+    <section class="color-control">
+      <label for="hue">树灯颜色</label>
+      <div class="slider-space"><input id="hue" type="range" min="0" max="360" value="326"></div>
+      <output class="swatch" for="hue" id="swatch" aria-hidden="true">#FF8CC6</output>
+    </section>
+  </main>
+  <script>
+    const canvas = document.querySelector('#night');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const slider = document.querySelector('#hue');
+    const swatch = document.querySelector('#swatch');
+    const share = document.querySelector('#share');
+    const shareStatus = document.querySelector('#share-status');
+    const smallScreen = matchMedia('(max-width: 850px), (max-height: 540px)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const TAU = Math.PI * 2;
+    const random = Math.random;
+    const spread = () => (random() + random() + random() - 1.5) * 2 / 3;
+    const particles = (count, create) => Array.from({ length: count }, (_, i) => create(i));
+
+    function makeSprite(color, shape = 'grain') {
+      const sprite = document.createElement('canvas');
+      sprite.width = sprite.height = 48;
+      const paint = sprite.getContext('2d');
+      const gradient = paint.createRadialGradient(24, 24, 0, 24, 24, 24);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(shape === 'haze' ? .13 : .24, color + 'd4');
+      gradient.addColorStop(.50, color + (shape === 'haze' ? '50' : '2a'));
+      gradient.addColorStop(1, color + '00');
+      paint.fillStyle = gradient;
+      paint.fillRect(0, 0, 48, 48);
+      if (shape === 'flare') {
+        paint.fillStyle = '#fff5eb';
+        paint.beginPath();
+        paint.moveTo(24, 2);
+        paint.quadraticCurveTo(25.4, 22.6, 46, 24);
+        paint.quadraticCurveTo(25.4, 25.4, 24, 46);
+        paint.quadraticCurveTo(22.6, 25.4, 2, 24);
+        paint.quadraticCurveTo(22.6, 22.6, 24, 2);
+        paint.fill();
+      }
+      return sprite;
+    }
+
+    const silver = makeSprite('#f1dcff');
+    const white = makeSprite('#fff6f1');
+    const violet = makeSprite('#b6a2eb');
+    const gold = makeSprite('#f6cc91');
+    const flare = makeSprite('#ffe0aa', 'flare');
+    const starHalo = makeSprite('#ffd277', 'haze');
+    const floorHalo = makeSprite('#b67aa6', 'haze');
+    const snow = particles(1020, () => ({
+      x: random(), y: random(), depth: random(), phase: random() * TAU,
+      size: 1.45 + random() ** 2.9 * 4.1, bright: .25 + random() ** 1.8 * .69
+    }));
+    const ground = particles(3650, () => {
+      const ring = random() < .58;
+      const radius = ring ? .15 + Math.floor(random() * 10) * .077 + spread() * .09 : Math.sqrt(random()) * .98;
+      return {
+        radius, angle: random() * TAU, rise: spread() * .28, speed: .035 + (1 - radius) * .19,
+        size: 1.5 + random() ** 2.8 * 4.1, light: .30 + random() ** 1.7 * .67, phase: random() * TAU,
+        image: random() < .60 ? gold : random() < .78 ? silver : violet
+      };
+    });
+    const tree = particles(4140, i => {
+      const base = i < 565;
+      const ribbon = i < 3200;
+      const height = base ? .967 + spread() * .055 : random() ** .73;
+      return {
+        height, angle: ribbon && !base ? height * TAU * 5.1 + spread() * .67 : random() * TAU,
+        radius: ribbon ? 1 + spread() * .25 : .12 + .83 * Math.sqrt(random()),
+        lift: spread() * (ribbon ? .057 : .13), size: 1.55 + random() ** 2.45 * 4.7,
+        bright: random(), phase: random() * TAU, ribbon, drift: ribbon ? 1 : .65 + random() * .56
+      };
+    }).sort((a, b) => a.height - b.height);
+
+    const scene = {};
+    function resize() {
+      const { width, height } = canvas.getBoundingClientRect();
+      const portrait = height > width;
+      const short = height <= 540;
+      const pixelRatio = Math.min(devicePixelRatio || 1, smallScreen.matches ? 1.65 : 1.8);
+      canvas.width = Math.max(1, Math.round(width * pixelRatio));
+      canvas.height = Math.max(1, Math.round(height * pixelRatio));
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      const center = width * (portrait ? .50 : .595);
+      const treeTop = height * (portrait ? (short ? .31 : .285) : .21);
+      const treeHeight = Math.min(height * (portrait ? .42 : .51), width * (portrait ? .96 : .43));
+      Object.assign(scene, {
+        width, height, center, treeTop, treeHeight,
+        floorY: treeTop + treeHeight * 1.06,
+        floorWidth: Math.min(treeHeight * 1.55, width * (portrait ? .82 : .62)),
+        floorHeight: treeHeight * .38,
+        detail: smallScreen.matches ? .59 : 1,
+        size: Math.max(.62, Math.min(1.35, treeHeight / 360))
+      });
+    }
+
+    let hue = 326;
+    let ribbonGlow;
+    let ribbonLight;
+    let ribbonHaze;
+    function hueToHex(angle, saturation, lightness) {
+      const amplitude = saturation * Math.min(lightness, 1 - lightness);
+      const byte = offset => {
+        const wave = (offset + angle / 30) % 12;
+        return Math.round(255 * (lightness - amplitude * Math.max(-1, Math.min(wave - 3, 9 - wave, 1)))).toString(16).padStart(2, '0');
+      };
+      return '#' + byte(0) + byte(8) + byte(4);
+    }
+
+    function updateColor() {
+      hue = Number(slider.value);
+      const accent = hueToHex(hue, 1, .73);
+      document.documentElement.style.setProperty('--accent', accent);
+      swatch.value = accent.toUpperCase();
+      slider.setAttribute('aria-valuetext', `${hue} 度`);
+      ribbonGlow = makeSprite(hueToHex(hue, 1, .70));
+      ribbonLight = makeSprite(hueToHex(hue, .96, .91));
+      ribbonHaze = makeSprite(hueToHex(hue, .75, .51), 'haze');
+    }
+
+    function dot(image, x, y, size, opacity) {
+      if (opacity < .025) return;
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(image, x - size / 2, y - size / 2, size, size);
+    }
+
+    function drawSnow(time) {
+      const { width, height, detail } = scene;
+      const count = Math.floor(snow.length * detail);
+      for (let i = 0; i < count; i++) {
+        const p = snow[i];
+        const x = p.x * width + Math.sin(time * .16 + p.phase) * (3 + p.depth * 14);
+        const y = (p.y * height + time * (2 + p.depth * 9)) % height;
+        const alpha = p.bright * (.68 + .30 * Math.sin(p.phase + time * (1 + p.depth)));
+        dot(i % 19 === 0 ? gold : silver, x, y, p.size, alpha);
+        if (i % 89 === 0) dot(flare, x, y, 7 + p.size * 1.8, alpha * .56);
+      }
+    }
+
+    function drawGround(time) {
+      const { center, floorY, floorWidth, floorHeight, detail, size } = scene;
+      ctx.globalAlpha = .18;
+      ctx.drawImage(floorHalo, center - floorWidth, floorY - floorHeight * 1.05, floorWidth * 2, floorHeight * 2.35);
+      for (let i = 1; i <= 6; i++) {
+        const radius = .16 + i * .116;
+        ctx.globalAlpha = .069 - i * .007;
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = i % 2 === 0 ? '#e9ac9d' : '#cbb2e3';
+        ctx.beginPath();
+        ctx.ellipse(center, floorY + i * 2 * size, floorWidth * radius, floorHeight * radius * .77, -.047, 0, TAU);
+        ctx.stroke();
+      }
+      const count = Math.floor(ground.length * detail);
+      for (let i = 0; i < count; i++) {
+        const p = ground[i];
+        const a = p.angle + time * p.speed;
+        const depth = Math.sin(a);
+        const x = center + Math.cos(a) * p.radius * floorWidth * (1 + depth * .13);
+        const y = floorY + (depth * p.radius + p.rise) * floorHeight - (x - center) * .046;
+        const alpha = p.light * (.71 + .24 * Math.sin(time * 2.2 + p.phase) + depth * .06) * (1 - p.radius * .45);
+        const diameter = p.size * (1 + depth * .12) * size;
+        dot(p.image, x, y, diameter, alpha);
+        if (i % 115 === 0) dot(flare, x, y, diameter * 3.2, alpha * .65);
+      }
+    }
+
+    function coneRadius(height) {
+      return scene.treeHeight * (.012 + .326 * height ** 1.07);
+    }
+
+    function drawRibbon(time) {
+      const { center, treeTop, treeHeight, size } = scene;
+      for (let pass = 0; pass < 3; pass++) {
+        ctx.beginPath();
+        for (let i = 0; i <= 300; i++) {
+          const height = i / 300;
+          const a = height * TAU * 5.1 + time * .57;
+          const radius = coneRadius(height);
+          const x = center + Math.cos(a) * radius;
+          const y = treeTop + treeHeight * height + Math.sin(a) * radius * .26;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `hsl(${hue} 95% ${[62, 78, 92][pass]}%)`;
+        ctx.lineWidth = [.035 * treeHeight, .015 * treeHeight, 1.15 * size][pass];
+        ctx.globalAlpha = [.062, .16, .43][pass];
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+    }
+
+    function drawTree(time) {
+      const { center, treeTop, treeHeight, size, detail } = scene;
+      ctx.globalAlpha = .18;
+      ctx.drawImage(ribbonHaze, center - treeHeight * .51, treeTop + treeHeight * .06, treeHeight * 1.02, treeHeight * 1.05);
+      for (let layer = 0; layer < 2; layer++) {
+        if (layer === 1) drawRibbon(time);
+        for (let i = 0; i < tree.length; i++) {
+          if (detail < 1 && i % 5 > 2) continue;
+          const p = tree[i];
+          const a = p.angle + time * .57 * p.drift;
+          const depth = Math.sin(a);
+          if ((depth >= 0) !== (layer === 1)) continue;
+          const radius = coneRadius(p.height) * p.radius;
+          const widthAtHeight = .25 + .75 * p.height;
+          const x = center + Math.cos(a) * radius * (1 + depth * .061);
+          const y = treeTop + treeHeight * (p.height + p.lift * widthAtHeight) + depth * radius * .26;
+          const pulse = .68 + .32 * Math.sin(p.phase + time * (2.1 + p.bright * 3.4));
+          const alpha = pulse * (.37 + p.bright * .62) * (p.ribbon ? 1 : .61) * (.81 + depth * .16);
+          const diameter = p.size * size * (1 + depth * .14);
+          const image = p.bright > .88 ? white : p.bright > .48 ? ribbonLight : ribbonGlow;
+          dot(image, x, y, diameter, alpha);
+          if (p.ribbon && i % 51 === 0) dot(flare, x, y, diameter * 2.9, alpha * .52);
+        }
+      }
+    }
+
+    function drawStar(time) {
+      const { center, treeTop, treeHeight } = scene;
+      const radius = Math.max(8, treeHeight * .037);
+      const y = treeTop - radius * 1.04;
+      const pulse = .5 + .5 * Math.sin(time * 2.4);
+      dot(starHalo, center, y, radius * (6.0 + pulse * .65), .54);
+      dot(flare, center, y, radius * 3.8, .25 + pulse * .17);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff3ba';
+      ctx.shadowBlur = radius * 1.1;
+      ctx.shadowColor = '#ffd88d';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = i * Math.PI / 5 - Math.PI / 2;
+        const length = radius * (i % 2 === 0 ? 1 : .46);
+        const x = center + Math.cos(angle) * length;
+        const pointY = y + Math.sin(angle) * length;
+        if (i === 0) ctx.moveTo(x, pointY);
+        else ctx.lineTo(x, pointY);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    let elapsed = 0;
+    let lastFrame;
+    function animate(frame) {
+      const delta = lastFrame === undefined ? 0 : Math.min(frame - lastFrame, 50);
+      lastFrame = frame;
+      elapsed += delta * (reducedMotion.matches ? .00027 : .001);
+      ctx.clearRect(0, 0, scene.width, scene.height);
+      ctx.globalCompositeOperation = 'source-over';
+      drawSnow(elapsed);
+      ctx.globalCompositeOperation = 'lighter';
+      drawGround(elapsed);
+      drawTree(elapsed);
+      drawStar(elapsed);
+      requestAnimationFrame(animate);
+    }
+
+    const startingHue = new URL(location.href).searchParams.get('color');
+    if (startingHue !== null && /^\d{1,3}$/.test(startingHue) && Number(startingHue) <= 360) slider.value = startingHue;
+    slider.addEventListener('input', updateColor);
+    updateColor();
+    if (ctx) {
+      resize();
+      addEventListener('resize', resize);
+      requestAnimationFrame(animate);
+    }
+
+    let clearStatus;
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      share.hidden = false;
+      share.addEventListener('click', async () => {
+        const url = new URL(location.href);
+        if (hue === 326) url.searchParams.delete('color');
+        else url.searchParams.set('color', hue);
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'Merry Christmas · 粒子圣诞树', url: url.href });
+            return;
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(url.href);
+          shareStatus.textContent = '链接已复制';
+          clearTimeout(clearStatus);
+          clearStatus = setTimeout(() => { shareStatus.textContent = ''; }, 2600);
+        } catch {
+          window.prompt('复制圣诞树链接', url.href);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
+<!--
+Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
