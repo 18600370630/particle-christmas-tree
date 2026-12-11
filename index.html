@@ -30,6 +30,23 @@
     .scene[data-opening] .greeting,
     .scene[data-opening] .color-control:not(:focus-within) { opacity: var(--opening-controls, 0); }
     .scene[data-opening] .color-control:not(:focus-within) { pointer-events: none; }
+    .opening-button {
+      position: absolute;
+      z-index: 2;
+      left: max(4.5%, calc(env(safe-area-inset-left) + 17px));
+      bottom: max(22px, calc(env(safe-area-inset-bottom) + 10px));
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid #f0d2f547;
+      border-radius: 20px;
+      background: #130d1ce8;
+      color: #f1e3ef;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .opening-button:hover { background: #211529; border-color: #f0d2f57d; }
     .greeting {
       position: absolute;
       z-index: 1;
@@ -89,6 +106,7 @@
     .swatch::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
     @media (orientation: portrait) {
       h1 { font-size: clamp(31px, 7.8vw, 53px); }
+      .opening-button { left: auto; right: max(12px, env(safe-area-inset-right)); top: max(16px, calc(env(safe-area-inset-top) + 8px)); bottom: auto; min-height: 44px; }
       .color-control { top: auto; right: auto; bottom: max(19px, calc(env(safe-area-inset-bottom) + 10px)); left: 50%; width: min(78%, 334px); padding: 10px 16px 5px; transform: translateX(-50%); text-align: left; }
       .color-control label { float: left; }
       .swatch { position: absolute; top: 13px; right: 16px; }
@@ -111,6 +129,7 @@
 <body>
   <main class="scene">
     <canvas id="night" aria-hidden="true"></canvas>
+    <button class="opening-button" type="button" hidden>重播开场</button>
     <header class="greeting">
       <div class="greeting-decoration" aria-hidden="true"><i></i></div>
       <h1 lang="en"><span>Merry</span> <span>Christmas</span></h1>
@@ -125,6 +144,7 @@
     const stage = document.querySelector('.scene');
     const canvas = document.querySelector('#night');
     const ctx = canvas.getContext('2d', { alpha: true });
+    const openingButton = document.querySelector('.opening-button');
     const slider = document.querySelector('#hue');
     const swatch = document.querySelector('#swatch');
     const smallScreen = matchMedia('(max-width: 850px), (max-height: 540px)');
@@ -134,6 +154,7 @@
     const spread = () => (random() + random() + random() - 1.5) * 2 / 3;
     const particles = (count, create) => Array.from({ length: count }, (_, i) => create(i));
     const openingDuration = 3.15;
+    const quietOpeningDuration = 2.15;
     const ease = (start, end, value) => {
       const progress = Math.max(0, Math.min(1, (value - start) / (end - start)));
       return progress * progress * (3 - 2 * progress);
@@ -416,11 +437,11 @@
       }
     }
 
-    function drawTree(time, assembly = 1) {
+    function drawTree(time, assembly = 1, opacity = 1) {
       const { width, height, center, treeTop, treeHeight, size, detail } = scene;
       const angle = time * treeRotationSpeed;
       const rotation = angle % TAU;
-      const settled = ease(.47, .95, assembly);
+      const settled = ease(.47, .95, assembly) * opacity;
       if (settled > 0) {
         const hazeWidth = treeHeight * 1.02 * treeWidthScale;
         ctx.globalAlpha = .16 * settled;
@@ -429,7 +450,7 @@
         drawRibbon(rotation, true, settled);
       }
       const orbitSize = Math.min(width * .54, treeHeight * 1.78);
-      const gathering = ease(0, .38, assembly);
+      const gathering = ease(0, .38, assembly) * opacity;
       for (let i = 0; i < tree.length; i++) {
         if (detail < 1 && i % 5 > 2) continue;
         const p = tree[i];
@@ -539,7 +560,7 @@
       const starY = treeTop + treeHeight * viewedHeight(0, 0, viewScale(0, 0)) - treeHeight * .039;
       const lift = ease(1.44, 2.75, time);
       const glowY = centerY + (starY - centerY) * lift;
-      const core = (.18 + .82 * ease(0, .29, time)) * (1 - ease(2.37, 3.00, time));
+      const core = (.48 + .52 * ease(0, .29, time)) * (1 - ease(2.37, 3.00, time));
       dot(starHalo, center, glowY, Math.max(37, span * (.085 + rush * .075)), core * .43);
       dot(flare, center, glowY, Math.max(14, span * (.034 + rush * .031)), core * .73);
       dot(white, center, glowY, Math.max(3, span * .009), core);
@@ -547,24 +568,47 @@
 
     let elapsed = 0;
     let lastFrame;
-    let openingStart;
-    let openingActive = !reducedMotion.matches;
+    let openingTime = 0;
+    let openingActive = false;
+
+    function startOpening() {
+      lastFrame = undefined;
+      openingTime = 0;
+      openingActive = true;
+      stage.setAttribute('data-opening', '');
+      stage.style.removeProperty('--opening-controls');
+      openingButton.textContent = '跳过开场';
+    }
+
+    function finishOpening() {
+      openingActive = false;
+      stage.removeAttribute('data-opening');
+      stage.style.removeProperty('--opening-controls');
+      openingButton.textContent = '重播开场';
+    }
+
     function animate(frame) {
-      const delta = lastFrame === undefined ? 0 : Math.min(frame - lastFrame, 50);
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const delta = lastFrame === undefined ? 0 : Math.min(frame - lastFrame, 100);
       lastFrame = frame;
-      elapsed += delta * (reducedMotion.matches ? .00027 : .001);
-      openingStart ??= frame;
-      const openingTime = (frame - openingStart) * .001;
-      if (openingActive && (openingTime >= openingDuration || reducedMotion.matches)) {
-        openingActive = false;
-        stage.removeAttribute('data-opening');
-        stage.style.removeProperty('--opening-controls');
-      }
+      const quiet = reducedMotion.matches;
+      elapsed += Math.min(delta, 50) * (quiet ? .00027 : .001);
+      if (openingActive) openingTime += delta * .001;
+      if (openingActive && openingTime >= (quiet ? quietOpeningDuration : openingDuration)) finishOpening();
       ctx.clearRect(0, 0, scene.width, scene.height);
       ctx.globalCompositeOperation = 'source-over';
       drawSnow(elapsed);
       ctx.globalCompositeOperation = 'lighter';
-      if (openingActive) {
+      if (openingActive && quiet) {
+        const reveal = ease(.32, 1.95, openingTime);
+        if (reveal > .015) {
+          drawGround(elapsed, reveal);
+          drawTree(elapsed, 1, reveal);
+        }
+        drawStar(elapsed, ease(0, .42, openingTime));
+        stage.style.setProperty('--opening-controls', ease(1.24, 2.14, openingTime));
+      } else if (openingActive) {
         const groundFade = ease(.92, 2.85, openingTime);
         const assembly = ease(1.10, 2.95, openingTime);
         const starFade = ease(2.26, 2.98, openingTime);
@@ -578,7 +622,6 @@
         drawTree(elapsed);
         drawStar(elapsed);
       }
-      requestAnimationFrame(animate);
     }
 
     const startingHue = new URL(location.href).searchParams.get('color');
@@ -586,9 +629,15 @@
     slider.addEventListener('input', updateColor);
     updateColor();
     if (ctx) {
-      if (openingActive) stage.setAttribute('data-opening', '');
       resize();
+      openingButton.hidden = false;
+      openingButton.addEventListener('click', () => {
+        if (openingActive) finishOpening();
+        else startOpening();
+      });
       addEventListener('resize', resize);
+      document.addEventListener('visibilitychange', () => { lastFrame = undefined; });
+      startOpening();
       requestAnimationFrame(animate);
     }
 
