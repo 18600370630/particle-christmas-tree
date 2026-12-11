@@ -23,9 +23,8 @@
       overflow: hidden;
       isolation: isolate;
       background:
-        radial-gradient(ellipse at 60% 68%, #25152d66, transparent 65%),
-        radial-gradient(ellipse at 73% 18%, #17122277, transparent 56%),
-        linear-gradient(155deg, #0b0915, #080611 58%, #0f0915);
+        radial-gradient(ellipse at 55% 68%, #2118235c, transparent 64%),
+        linear-gradient(155deg, #090711, #050409 58%, #0c080e);
     }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .greeting {
@@ -160,12 +159,17 @@
     const gold = makeSprite('#f6cc91');
     const flare = makeSprite('#ffe0aa', 'flare');
     const starHalo = makeSprite('#ffd277', 'haze');
+    const floorGrains = document.createElement('canvas');
+    const tintedGrains = document.createElement('canvas');
+    const grainTint = tintedGrains.getContext('2d');
+    const grainPaint = floorGrains.getContext('2d');
+    const grainColors = ['#fff9ed', '#ffe6cc', '#ede9fb'];
     const snow = particles(1020, () => ({
       x: random(), y: random(), depth: random(), phase: random() * TAU,
       size: 1.45 + random() ** 2.9 * 4.1, bright: .25 + random() ** 1.8 * .69
     }));
-    const orbitCount = 3650;
-    const ground = particles(orbitCount + 1550, i => {
+    const orbitCount = 2850;
+    const ground = particles(orbitCount + 1660, i => {
       const edge = i >= orbitCount;
       const ring = random() < .58;
       let radius = Math.sqrt(random()) * .98;
@@ -178,19 +182,26 @@
       };
     });
     const ribbonTurns = 6.8;
-    const ribbonCoreWidth = 9.5;
-    const ribbonCount = 4750;
-    const tree = particles(ribbonCount + 1120, i => {
-      const base = i < 565;
+    const ribbonArc = TAU * ribbonTurns;
+    const ribbonCount = 10100;
+    const treeWidthScale = 1.17;
+    const tintOffsets = [0, -112, -62, -34, -16, 0, 0, 0, 16, 35, 59, 107, 162];
+    const coneRadius = height => .008 + .337 * height ** 1.04;
+    const ribbonWidth = height => .0039 + .061 * height ** .83;
+    const tree = particles(ribbonCount + 1980, i => {
       const ribbon = i < ribbonCount;
-      const height = base ? .967 + spread() * .055 : random() ** .73;
+      const height = random() ** (ribbon ? .78 : .66);
+      const across = random() * 2 - 1;
+      const bandPosition = i % 7 === 0 ? Math.sign(across) * .83 + spread() * .12 : across;
       return {
-        height, angle: ribbon && !base ? height * TAU * ribbonTurns + spread() * .67 : random() * TAU,
-        radius: ribbon ? 1 + spread() * .30 : .12 + .83 * Math.sqrt(random()),
-        lift: spread() * (ribbon ? .063 : .13), size: 1.55 + random() ** 2.45 * 4.7,
-        bright: random(), phase: random() * TAU, ribbon, drift: ribbon ? 1 : .65 + random() * .56
+        height, angle: ribbon ? height * ribbonArc + spread() * .105 : random() * TAU,
+        radius: coneRadius(height) * (ribbon ? 1 + spread() * .092 : .12 + .88 * Math.sqrt(random())),
+        width: ribbon ? ribbonWidth(height) * bandPosition : 0,
+        lift: spread() * (ribbon ? .026 : .115) * (.28 + .72 * height),
+        size: 1.75 + random() ** 2.68 * 5.2, bright: random(), phase: random() * TAU,
+        tint: Math.floor(random() * tintOffsets.length), ribbon, drift: ribbon ? 1 : .64 + random() * .61
       };
-    }).sort((a, b) => a.height - b.height);
+    });
 
     const scene = {};
     function resize() {
@@ -207,16 +218,16 @@
       Object.assign(scene, {
         width, height, center, treeTop, treeHeight,
         floorY: treeTop + treeHeight * 1.06,
-        floorWidth: Math.max(treeHeight * 1.48, width * .73),
-        floorHeight: treeHeight * .48,
+        floorWidth: Math.max(treeHeight * 1.56, width * .85),
+        floorHeight: treeHeight * .59,
         detail: smallScreen.matches ? .59 : 1,
         size: Math.max(.62, Math.min(1.35, treeHeight / 360))
       });
+      buildFloorGrains();
     }
 
     let hue = 326;
-    let ribbonGlow;
-    let ribbonLight;
+    let ribbonColors;
     let ribbonHaze;
     let floorGlow;
     let floorLight;
@@ -224,11 +235,46 @@
     let floorTrailColor;
     function hueToHex(angle, saturation, lightness) {
       const amplitude = saturation * Math.min(lightness, 1 - lightness);
+      const wrapped = (angle % 360 + 360) % 360;
       const byte = offset => {
-        const wave = (offset + angle / 30) % 12;
+        const wave = (offset + wrapped / 30) % 12;
         return Math.round(255 * (lightness - amplitude * Math.max(-1, Math.min(wave - 3, 9 - wave, 1)))).toString(16).padStart(2, '0');
       };
       return '#' + byte(0) + byte(8) + byte(4);
+    }
+
+    function tintFloor() {
+      grainTint.clearRect(0, 0, tintedGrains.width, tintedGrains.height);
+      grainTint.drawImage(floorGrains, 0, 0);
+      grainTint.globalCompositeOperation = 'source-atop';
+      grainTint.fillStyle = hueToHex(hue, .78, .70) + '8f';
+      grainTint.fillRect(0, 0, tintedGrains.width, tintedGrains.height);
+      grainTint.globalCompositeOperation = 'source-over';
+    }
+
+    function buildFloorGrains() {
+      const { width, height, center, floorY, floorWidth, floorHeight, size } = scene;
+      const resolution = Math.min(1.45, devicePixelRatio || 1);
+      floorGrains.width = tintedGrains.width = Math.max(1, Math.round(width * resolution));
+      floorGrains.height = tintedGrains.height = Math.max(1, Math.round(height * resolution));
+      grainPaint.setTransform(resolution, 0, 0, resolution, 0, 0);
+      const count = Math.min(50000, Math.round(width * height * .083));
+      for (let i = 0; i < count; i++) {
+        const angle = random() * TAU;
+        const radius = Math.sqrt(random());
+        const depth = Math.sin(angle);
+        const x = center + Math.cos(angle) * radius * floorWidth * (1 + depth * .12);
+        const y = floorY + depth * radius * floorHeight - (x - center) * .046;
+        if (x < -4 || x > width + 4 || y > height + 4) continue;
+        const swirl = .5 + .5 * Math.cos(radius * 61 - angle * 4 + .55 * Math.sin(angle * 5));
+        const radiusPx = (.32 + random() ** 2.6 * 1.21) * size * (.85 + depth * .20);
+        grainPaint.globalAlpha = (.25 + .65 * random() ** 1.7) * (.62 + .38 * swirl) * Math.min(1, (1 - radius) * 5.4);
+        grainPaint.fillStyle = grainColors[i % grainColors.length];
+        grainPaint.beginPath();
+        grainPaint.arc(x, y, radiusPx, 0, TAU);
+        grainPaint.fill();
+      }
+      tintFloor();
     }
 
     function updateColor() {
@@ -237,13 +283,13 @@
       document.documentElement.style.setProperty('--accent', accent);
       swatch.value = accent.toUpperCase();
       slider.setAttribute('aria-valuetext', `${hue} 度`);
-      ribbonGlow = makeSprite(hueToHex(hue, 1, .70));
-      ribbonLight = makeSprite(hueToHex(hue, .96, .91));
+      ribbonColors = tintOffsets.map(offset => makeSprite(hueToHex(hue + offset, .91, offset === 0 ? .84 : .75)));
       ribbonHaze = makeSprite(hueToHex(hue, .75, .51), 'haze');
       floorGlow = makeSprite(hueToHex(hue, .91, .73));
       floorLight = makeSprite(hueToHex(hue, .76, .88));
       floorTrailColor = hueToHex(hue, .93, .82);
       floorFlare = makeSprite(floorTrailColor, 'flare');
+      tintFloor();
     }
 
     function dot(image, x, y, size, opacity) {
@@ -267,17 +313,10 @@
 
     function drawGround(time) {
       const { width, height, center, floorY, floorWidth, floorHeight, detail, size } = scene;
-      ctx.globalAlpha = .14;
+      ctx.globalAlpha = .12;
       ctx.drawImage(ribbonHaze, center - floorWidth, floorY - floorHeight * 1.05, floorWidth * 2, floorHeight * 2.35);
-      ctx.strokeStyle = `hsl(${hue} 58% 75%)`;
-      for (let i = 1; i <= 6; i++) {
-        const radius = .16 + i * .116;
-        ctx.globalAlpha = .069 - i * .007;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(center, floorY + i * 2 * size, floorWidth * radius, floorHeight * radius * .77, -.047, 0, TAU);
-        ctx.stroke();
-      }
+      ctx.globalAlpha = .83;
+      ctx.drawImage(tintedGrains, -7 + 5 * Math.sin(time * .19), -4 + 3 * Math.cos(time * .22), width + 14, height + 8);
       for (let i = 0; i < ground.length; i++) {
         if (detail < 1 && i % 5 > 2) continue;
         const p = ground[i];
@@ -296,7 +335,7 @@
         const y = floorY + (depth * p.radius + p.rise) * floorHeight - (x - center) * .046;
         const alpha = p.light * (twinkle + depth * .035) * (1 - p.radius * .30);
         const diameter = p.size * (1 + depth * .12) * size;
-        if (i % 29 === 0) {
+        if (i % 47 === 0) {
           const tangentX = p.radius * floorWidth * (-depth * (1 + depth * .13) + around * around * .13);
           const tangentY = around * p.radius * floorHeight - tangentX * .046;
           const tailX = x - tangentX * p.speed * .13;
@@ -317,55 +356,63 @@
       }
     }
 
-    function coneRadius(height) {
-      return scene.treeHeight * (.012 + .326 * height ** 1.07);
-    }
-
-    function drawRibbon(time) {
-      const { center, treeTop, treeHeight, size } = scene;
-      ctx.beginPath();
-      for (let i = 0; i <= 300; i++) {
-        const height = i / 300;
-        const a = height * TAU * ribbonTurns + time * .57;
-        const radius = coneRadius(height);
-        const x = center + Math.cos(a) * radius;
-        const y = treeTop + treeHeight * height + Math.sin(a) * radius * .26;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      for (let pass = 0; pass < 3; pass++) {
-        ctx.strokeStyle = `hsl(${hue} 95% ${[62, 78, 92][pass]}%)`;
-        ctx.lineWidth = [.066 * treeHeight, .038 * treeHeight, ribbonCoreWidth * size][pass];
-        ctx.globalAlpha = [.063, .18, .54][pass];
-        ctx.stroke();
+    function drawRibbon(rotation, front) {
+      const { center, treeTop, treeHeight } = scene;
+      const firstHalf = Math.floor(rotation / Math.PI);
+      const lastHalf = Math.floor((rotation + ribbonArc) / Math.PI);
+      // Trace both edges of the same twisted strip that carries the particles.
+      for (const [edge, alpha] of [[1, .05], [.79, .064], [.48, .10]]) {
+        ctx.beginPath();
+        for (let half = firstHalf; half <= lastHalf; half++) {
+          if ((half % 2 === 0) !== front) continue;
+          const start = Math.max(0, (half * Math.PI - rotation) / ribbonArc);
+          const end = Math.min(1, ((half + 1) * Math.PI - rotation) / ribbonArc);
+          const steps = Math.max(1, Math.ceil((end - start) * 310));
+          for (const side of [1, -1]) {
+            for (let i = 0; i <= steps; i++) {
+              const progress = side === 1 ? i / steps : 1 - i / steps;
+              const height = start + (end - start) * progress;
+              const a = height * ribbonArc + rotation;
+              const depth = Math.sin(a);
+              const offset = side * edge * ribbonWidth(height);
+              const radius = coneRadius(height) + offset * .72;
+              const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * (1 + depth * .055);
+              const y = treeTop + treeHeight * (height + depth * radius * .29 + offset * (.49 + .30 * depth));
+              if (side === 1 && i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+          }
+          ctx.closePath();
+        }
+        ctx.globalAlpha = alpha * (front ? 1 : .58);
+        ctx.fillStyle = `hsl(${hue} 54% ${front ? 91 : 76}%)`;
+        ctx.fill();
       }
     }
 
     function drawTree(time) {
       const { center, treeTop, treeHeight, size, detail } = scene;
-      ctx.globalAlpha = .18;
-      ctx.drawImage(ribbonHaze, center - treeHeight * .51, treeTop + treeHeight * .06, treeHeight * 1.02, treeHeight * 1.05);
-      for (let layer = 0; layer < 2; layer++) {
-        if (layer === 1) drawRibbon(time);
-        for (let i = 0; i < tree.length; i++) {
-          if (detail < 1 && i % 5 > 2) continue;
-          const p = tree[i];
-          const a = p.angle + time * .57 * p.drift;
-          const depth = Math.sin(a);
-          if ((depth >= 0) !== (layer === 1)) continue;
-          const radius = coneRadius(p.height) * p.radius;
-          const widthAtHeight = .25 + .75 * p.height;
-          const x = center + Math.cos(a) * radius * (1 + depth * .061);
-          const y = treeTop + treeHeight * (p.height + p.lift * widthAtHeight) + depth * radius * .26;
-          const pulse = .68 + .32 * Math.sin(p.phase + time * (2.1 + p.bright * 3.4));
-          const alpha = pulse * (.37 + p.bright * .62) * (p.ribbon ? 1 : .61) * (.81 + depth * .16);
-          const diameter = p.size * size * (1 + depth * .14);
-          const image = p.bright > .88 ? white : p.bright > .48 ? ribbonLight : ribbonGlow;
-          dot(image, x, y, diameter, alpha);
-          if (p.ribbon && i % 51 === 0) dot(flare, x, y, diameter * 2.9, alpha * .52);
-        }
+      const rotation = (time * .60) % TAU;
+      const hazeWidth = treeHeight * 1.02 * treeWidthScale;
+      ctx.globalAlpha = .16;
+      ctx.drawImage(ribbonHaze, center - hazeWidth / 2, treeTop + treeHeight * .06, hazeWidth, treeHeight * 1.05);
+      drawRibbon(rotation, false);
+      drawRibbon(rotation, true);
+      for (let i = 0; i < tree.length; i++) {
+        if (detail < 1 && i % 5 > 2) continue;
+        const p = tree[i];
+        const offset = p.width;
+        const a = p.angle + (p.ribbon ? rotation : time * .60 * p.drift);
+        const depth = Math.sin(a);
+        const radius = p.radius + offset * .72;
+        const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * (1 + depth * .055);
+        const y = treeTop + treeHeight * (p.height + p.lift + depth * radius * .29 + offset * (.49 + .30 * depth));
+        const pulse = .70 + .30 * Math.sin(p.phase + time * (2.1 + p.bright * 3.4));
+        const alpha = pulse * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.70 + depth * .26);
+        const diameter = p.size * size * (1 + depth * .17);
+        const image = p.bright > .81 ? white : ribbonColors[p.tint];
+        dot(image, x, y, diameter, alpha);
+        if (p.ribbon && i % 85 === 0) dot(flare, x, y, diameter * 2.65, alpha * .51);
       }
     }
 
