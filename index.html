@@ -27,6 +27,9 @@
         linear-gradient(155deg, #090711, #050409 58%, #0c080e);
     }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .scene[data-opening] .greeting,
+    .scene[data-opening] .color-control:not(:focus-within) { opacity: var(--opening-controls, 0); }
+    .scene[data-opening] .color-control:not(:focus-within) { pointer-events: none; }
     .greeting {
       position: absolute;
       z-index: 1;
@@ -119,6 +122,7 @@
     </section>
   </main>
   <script>
+    const stage = document.querySelector('.scene');
     const canvas = document.querySelector('#night');
     const ctx = canvas.getContext('2d', { alpha: true });
     const slider = document.querySelector('#hue');
@@ -129,6 +133,11 @@
     const random = Math.random;
     const spread = () => (random() + random() + random() - 1.5) * 2 / 3;
     const particles = (count, create) => Array.from({ length: count }, (_, i) => create(i));
+    const openingDuration = 3.15;
+    const ease = (start, end, value) => {
+      const progress = Math.max(0, Math.min(1, (value - start) / (end - start)));
+      return progress * progress * (3 - 2 * progress);
+    };
 
     function makeSprite(color, shape = 'grain') {
       const sprite = document.createElement('canvas');
@@ -159,6 +168,9 @@
     const gold = makeSprite('#f6cc91');
     const flare = makeSprite('#ffe0aa', 'flare');
     const starHalo = makeSprite('#ffd277', 'haze');
+    const openingDust = particles(720, () => ({
+      position: random(), radial: spread(), lift: spread(), size: 1 + random() ** 2 * 4.5, light: .22 + random() * .73
+    }));
     const floorGrains = document.createElement('canvas');
     const tintedGrains = document.createElement('canvas');
     const grainTint = tintedGrains.getContext('2d');
@@ -322,17 +334,17 @@
       }
     }
 
-    function drawGround(time) {
+    function drawGround(time, opacity = 1) {
       const { width, height, center, floorY, floorWidth, floorHeight, detail, size } = scene;
-      ctx.globalAlpha = .12;
+      ctx.globalAlpha = .12 * opacity;
       ctx.drawImage(ribbonHaze, center - floorWidth, floorY - floorHeight * 1.05, floorWidth * 2, floorHeight * 2.35);
-      ctx.globalAlpha = .83;
+      ctx.globalAlpha = .83 * opacity;
       ctx.drawImage(tintedGrains, -7 + 5 * Math.sin(time * .19), -4 + 3 * Math.cos(time * .22), width + 14, height + 8);
       for (let i = 0; i < ground.length; i++) {
         if (detail < 1 && i % 5 > 2) continue;
         const p = ground[i];
         const image = p.pale ? floorLight : floorGlow;
-        const twinkle = .77 + .19 * Math.sin(time * 2.8 + p.phase);
+        const twinkle = (.77 + .19 * Math.sin(time * 2.8 + p.phase)) * opacity;
         if (p.edge) {
           const x = (p.angle / TAU + time * p.speed * .035) % 1 * width;
           const y = height * (.64 + p.radius * .37);
@@ -344,7 +356,7 @@
         const around = Math.cos(a);
         const x = center + around * p.radius * floorWidth * (1 + depth * groundPerspective);
         const y = floorY + (depth * p.radius + p.rise) * floorHeight - (x - center) * groundSkew;
-        const alpha = p.light * (twinkle + depth * .035) * (1 - p.radius * .30);
+        const alpha = p.light * (twinkle + depth * .035 * opacity) * (1 - p.radius * .30);
         const diameter = p.size * (1 + depth * .12) * size;
         if (i % 47 === 0) {
           const tangentX = p.radius * floorWidth * (-depth * (1 + depth * groundPerspective) + around * around * groundPerspective);
@@ -367,7 +379,7 @@
       }
     }
 
-    function drawRibbon(rotation, front) {
+    function drawRibbon(rotation, front, opacity) {
       const { center, treeTop, treeHeight } = scene;
       const firstHalf = Math.floor(rotation / Math.PI);
       const lastHalf = Math.floor((rotation + ribbonArc) / Math.PI);
@@ -398,21 +410,26 @@
           }
           ctx.closePath();
         }
-        ctx.globalAlpha = alpha * (front ? 1 : .49);
+        ctx.globalAlpha = alpha * (front ? 1 : .49) * opacity;
         ctx.fillStyle = `hsl(${hue} 54% ${front ? 91 : 76}%)`;
         ctx.fill();
       }
     }
 
-    function drawTree(time) {
-      const { center, treeTop, treeHeight, size, detail } = scene;
+    function drawTree(time, assembly = 1) {
+      const { width, height, center, treeTop, treeHeight, size, detail } = scene;
       const angle = time * treeRotationSpeed;
       const rotation = angle % TAU;
-      const hazeWidth = treeHeight * 1.02 * treeWidthScale;
-      ctx.globalAlpha = .16;
-      ctx.drawImage(ribbonHaze, center - hazeWidth / 2, treeTop + treeHeight * .06, hazeWidth, treeHeight * 1.05);
-      drawRibbon(rotation, false);
-      drawRibbon(rotation, true);
+      const settled = ease(.47, .95, assembly);
+      if (settled > 0) {
+        const hazeWidth = treeHeight * 1.02 * treeWidthScale;
+        ctx.globalAlpha = .16 * settled;
+        ctx.drawImage(ribbonHaze, center - hazeWidth / 2, treeTop + treeHeight * .06, hazeWidth, treeHeight * 1.05);
+        drawRibbon(rotation, false, settled);
+        drawRibbon(rotation, true, settled);
+      }
+      const orbitSize = Math.min(width * .54, treeHeight * 1.78);
+      const gathering = ease(0, .38, assembly);
       for (let i = 0; i < tree.length; i++) {
         if (detail < 1 && i % 5 > 2) continue;
         const p = tree[i];
@@ -423,10 +440,17 @@
         const worldDepth = depth * radius;
         const worldHeight = p.height + p.lift + offset * (.49 + .19 * depth);
         const scale = viewScale(worldHeight, worldDepth);
-        const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * scale;
-        const y = treeTop + treeHeight * viewedHeight(worldHeight, worldDepth, scale);
+        let x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * scale;
+        let y = treeTop + treeHeight * viewedHeight(worldHeight, worldDepth, scale);
+        if (assembly < 1) {
+          const arrival = ease(p.bright * .19, .74 + p.bright * .26, assembly);
+          const orbit = p.phase + p.height * 7.2 + assembly * 3.4;
+          const range = orbitSize * (.31 + .69 * p.height);
+          x += (center + Math.cos(orbit) * range - x) * (1 - arrival);
+          y += (height * .48 + Math.sin(orbit) * range * .39 + p.lift * treeHeight * 3 - y) * (1 - arrival);
+        }
         const pulse = .70 + .30 * Math.sin(p.phase + time * (2.1 + p.bright * 3.4));
-        const alpha = pulse * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.69 + depth * .28);
+        const alpha = pulse * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.69 + depth * .28) * gathering;
         const diameter = p.size * size * scale * (1 + depth * .12);
         const image = p.bright > .81 ? white : ribbonColors[p.tint];
         dot(image, x, y, diameter, alpha);
@@ -434,14 +458,14 @@
       }
     }
 
-    function drawStar(time) {
+    function drawStar(time, opacity = 1) {
       const { center, treeTop, treeHeight } = scene;
       const radius = Math.max(8, treeHeight * .037);
       const y = treeTop + treeHeight * viewedHeight(0, 0, viewScale(0, 0)) - radius * 1.04;
       const pulse = .5 + .5 * Math.sin(time * 2.4);
-      dot(starHalo, center, y, radius * (6.0 + pulse * .65), .54);
-      dot(flare, center, y, radius * 3.8, .25 + pulse * .17);
-      ctx.globalAlpha = 1;
+      dot(starHalo, center, y, radius * (6.0 + pulse * .65), .54 * opacity);
+      dot(flare, center, y, radius * 3.8, (.25 + pulse * .17) * opacity);
+      ctx.globalAlpha = opacity;
       ctx.fillStyle = '#fff3ba';
       ctx.shadowBlur = radius * 1.1;
       ctx.shadowColor = '#ffd88d';
@@ -459,19 +483,101 @@
       ctx.shadowBlur = 0;
     }
 
+    function drawOpening(time) {
+      const { center, width, height, treeTop, treeHeight, size } = scene;
+      const span = Math.max(Math.min(width, height), width * .67);
+      const centerY = height * .48;
+      const rush = ease(.58, 1.45, time) * (1 - ease(1.54, 2.22, time));
+      for (let ring = 0; ring < 3; ring++) {
+        const delay = ring * .13;
+        const expansion = ease(.12 + delay, 1.54 + delay, time);
+        const opacity = ease(.10 + delay, .53 + delay, time) * (1 - ease(1.27 + delay, 2.02 + delay, time));
+        if (opacity < .015) continue;
+        const radius = span * (.085 + .74 * expansion) / (1 + ring * .29);
+        const vertical = radius * (.38 + ring * .085);
+        const tilt = -.29 + ring * .27 + expansion * .13;
+        const phase = (ring * 1.97 - time * 2.85) % TAU;
+        const cosTilt = Math.cos(tilt);
+        const sinTilt = Math.sin(tilt);
+        const arcPaint = ctx.createLinearGradient(center - radius, centerY + vertical, center + radius, centerY - vertical);
+        arcPaint.addColorStop(0, floorTrailColor + '04');
+        arcPaint.addColorStop(.36, floorTrailColor);
+        arcPaint.addColorStop(.66, '#fff3d9');
+        arcPaint.addColorStop(1, floorTrailColor + '35');
+        ctx.beginPath();
+        ctx.ellipse(center, centerY, radius, vertical, tilt, phase, phase + TAU * .77);
+        ctx.strokeStyle = arcPaint;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = opacity * .15;
+        ctx.lineWidth = Math.max(2, 7 * size * expansion);
+        ctx.stroke();
+        ctx.globalAlpha = opacity * .65;
+        ctx.lineWidth = Math.max(.8, 1.8 * size);
+        ctx.stroke();
+        for (let i = ring; i < openingDust.length; i += 3) {
+          const p = openingDust[i];
+          const angle = phase + p.position * TAU * .77;
+          const radial = radius * (1 + p.radial * (.065 + .16 * rush));
+          const horizontal = Math.cos(angle) * radial;
+          const elevation = Math.sin(angle) * vertical + p.lift * radius * .17;
+          const x = center + horizontal * cosTilt - elevation * sinTilt;
+          const y = centerY + horizontal * sinTilt + elevation * cosTilt;
+          const brightness = opacity * p.light;
+          if (rush > .05 && i % 8 === 0) {
+            const length = .027 + Math.abs(p.radial) * .064;
+            ctx.globalAlpha = brightness * rush * .51;
+            ctx.lineWidth = .72 * size;
+            ctx.strokeStyle = floorTrailColor;
+            ctx.beginPath();
+            ctx.moveTo(x + (center - x) * length, y + (centerY - y) * length);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+          }
+          dot(i % 4 === 0 ? white : ribbonColors[i % ribbonColors.length], x, y, p.size * size * (1 + .62 * rush), brightness);
+        }
+      }
+      const starY = treeTop + treeHeight * viewedHeight(0, 0, viewScale(0, 0)) - treeHeight * .039;
+      const lift = ease(1.44, 2.75, time);
+      const glowY = centerY + (starY - centerY) * lift;
+      const core = (.18 + .82 * ease(0, .29, time)) * (1 - ease(2.37, 3.00, time));
+      dot(starHalo, center, glowY, Math.max(37, span * (.085 + rush * .075)), core * .43);
+      dot(flare, center, glowY, Math.max(14, span * (.034 + rush * .031)), core * .73);
+      dot(white, center, glowY, Math.max(3, span * .009), core);
+    }
+
     let elapsed = 0;
     let lastFrame;
+    let openingStart;
+    let openingActive = !reducedMotion.matches;
     function animate(frame) {
       const delta = lastFrame === undefined ? 0 : Math.min(frame - lastFrame, 50);
       lastFrame = frame;
       elapsed += delta * (reducedMotion.matches ? .00027 : .001);
+      openingStart ??= frame;
+      const openingTime = (frame - openingStart) * .001;
+      if (openingActive && (openingTime >= openingDuration || reducedMotion.matches)) {
+        openingActive = false;
+        stage.removeAttribute('data-opening');
+        stage.style.removeProperty('--opening-controls');
+      }
       ctx.clearRect(0, 0, scene.width, scene.height);
       ctx.globalCompositeOperation = 'source-over';
       drawSnow(elapsed);
       ctx.globalCompositeOperation = 'lighter';
-      drawGround(elapsed);
-      drawTree(elapsed);
-      drawStar(elapsed);
+      if (openingActive) {
+        const groundFade = ease(.92, 2.85, openingTime);
+        const assembly = ease(1.10, 2.95, openingTime);
+        const starFade = ease(2.26, 2.98, openingTime);
+        if (groundFade > .015) drawGround(elapsed, groundFade);
+        if (assembly > .012) drawTree(elapsed, assembly);
+        drawOpening(openingTime);
+        if (starFade > .01) drawStar(elapsed, starFade);
+        stage.style.setProperty('--opening-controls', ease(2.30, 3.13, openingTime));
+      } else {
+        drawGround(elapsed);
+        drawTree(elapsed);
+        drawStar(elapsed);
+      }
       requestAnimationFrame(animate);
     }
 
@@ -480,6 +586,7 @@
     slider.addEventListener('input', updateColor);
     updateColor();
     if (ctx) {
+      if (openingActive) stage.setAttribute('data-opening', '');
       resize();
       addEventListener('resize', resize);
       requestAnimationFrame(animate);
