@@ -172,12 +172,13 @@
       if (edge) radius = random() ** .72;
       else if (ring) radius = .15 + Math.floor(random() * 10) * .077 + spread() * .09;
       return {
-        radius, angle: random() * TAU, rise: spread() * .28, speed: .035 + (1 - radius) * .19,
-        size: 1.5 + random() ** 2.8 * 4.1, light: .30 + random() ** 1.7 * .67, phase: random() * TAU,
+        radius, angle: random() * TAU, rise: spread() * .28, speed: .18 + (1 - radius) * .34,
+        size: 2.10 + random() ** 2.6 * 4.7, light: .42 + random() ** 1.7 * .57, phase: random() * TAU,
         pale: random() < .46, edge
       };
     });
     const ribbonTurns = 6.8;
+    const ribbonCoreWidth = 9.5;
     const ribbonCount = 4750;
     const tree = particles(ribbonCount + 1120, i => {
       const base = i < 565;
@@ -220,6 +221,7 @@
     let floorGlow;
     let floorLight;
     let floorFlare;
+    let floorTrailColor;
     function hueToHex(angle, saturation, lightness) {
       const amplitude = saturation * Math.min(lightness, 1 - lightness);
       const byte = offset => {
@@ -238,9 +240,10 @@
       ribbonGlow = makeSprite(hueToHex(hue, 1, .70));
       ribbonLight = makeSprite(hueToHex(hue, .96, .91));
       ribbonHaze = makeSprite(hueToHex(hue, .75, .51), 'haze');
-      floorGlow = makeSprite(hueToHex(hue, .81, .67));
-      floorLight = makeSprite(hueToHex(hue, .70, .83));
-      floorFlare = makeSprite(hueToHex(hue, .83, .75), 'flare');
+      floorGlow = makeSprite(hueToHex(hue, .91, .73));
+      floorLight = makeSprite(hueToHex(hue, .76, .88));
+      floorTrailColor = hueToHex(hue, .93, .82);
+      floorFlare = makeSprite(floorTrailColor, 'flare');
     }
 
     function dot(image, x, y, size, opacity) {
@@ -279,21 +282,38 @@
         if (detail < 1 && i % 5 > 2) continue;
         const p = ground[i];
         const image = p.pale ? floorLight : floorGlow;
-        const twinkle = .71 + .24 * Math.sin(time * 2.2 + p.phase);
+        const twinkle = .77 + .19 * Math.sin(time * 2.8 + p.phase);
         if (p.edge) {
-          const x = (p.angle / TAU + time * p.speed * .011) % 1 * width;
+          const x = (p.angle / TAU + time * p.speed * .035) % 1 * width;
           const y = height * (.64 + p.radius * .37);
-          dot(image, x, y, p.size * size * 1.08, p.light * twinkle * (.22 + p.radius * .58));
+          dot(image, x, y, p.size * size * 1.08, p.light * twinkle * (.34 + p.radius * .65));
           continue;
         }
         const a = p.angle + time * p.speed;
         const depth = Math.sin(a);
-        const x = center + Math.cos(a) * p.radius * floorWidth * (1 + depth * .13);
+        const around = Math.cos(a);
+        const x = center + around * p.radius * floorWidth * (1 + depth * .13);
         const y = floorY + (depth * p.radius + p.rise) * floorHeight - (x - center) * .046;
-        const alpha = p.light * (twinkle + depth * .06) * (1 - p.radius * .45);
+        const alpha = p.light * (twinkle + depth * .035) * (1 - p.radius * .30);
         const diameter = p.size * (1 + depth * .12) * size;
+        if (i % 29 === 0) {
+          const tangentX = p.radius * floorWidth * (-depth * (1 + depth * .13) + around * around * .13);
+          const tangentY = around * p.radius * floorHeight - tangentX * .046;
+          const tailX = x - tangentX * p.speed * .13;
+          const tailY = y - tangentY * p.speed * .13;
+          const trail = ctx.createLinearGradient(tailX, tailY, x, y);
+          trail.addColorStop(0, floorTrailColor + '00');
+          trail.addColorStop(1, floorTrailColor);
+          ctx.strokeStyle = trail;
+          ctx.globalAlpha = alpha * .63;
+          ctx.lineWidth = Math.max(.75, diameter * .29);
+          ctx.beginPath();
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
         dot(image, x, y, diameter, alpha);
-        if (i % 115 === 0) dot(floorFlare, x, y, diameter * 3.2, alpha * .65);
+        if (i % 115 === 0) dot(floorFlare, x, y, diameter * 3.2, alpha * .77);
       }
     }
 
@@ -303,22 +323,22 @@
 
     function drawRibbon(time) {
       const { center, treeTop, treeHeight, size } = scene;
+      ctx.beginPath();
+      for (let i = 0; i <= 300; i++) {
+        const height = i / 300;
+        const a = height * TAU * ribbonTurns + time * .57;
+        const radius = coneRadius(height);
+        const x = center + Math.cos(a) * radius;
+        const y = treeTop + treeHeight * height + Math.sin(a) * radius * .26;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       for (let pass = 0; pass < 3; pass++) {
-        ctx.beginPath();
-        for (let i = 0; i <= 300; i++) {
-          const height = i / 300;
-          const a = height * TAU * ribbonTurns + time * .57;
-          const radius = coneRadius(height);
-          const x = center + Math.cos(a) * radius;
-          const y = treeTop + treeHeight * height + Math.sin(a) * radius * .26;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
         ctx.strokeStyle = `hsl(${hue} 95% ${[62, 78, 92][pass]}%)`;
-        ctx.lineWidth = [.049 * treeHeight, .021 * treeHeight, 1.9 * size][pass];
-        ctx.globalAlpha = [.072, .20, .52][pass];
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+        ctx.lineWidth = [.066 * treeHeight, .038 * treeHeight, ribbonCoreWidth * size][pass];
+        ctx.globalAlpha = [.063, .18, .54][pass];
         ctx.stroke();
       }
     }
