@@ -295,7 +295,7 @@
       const treeTop = height * (portrait ? (short ? .25 : .22) : .20);
       const treeHeight = Math.min(height * (portrait ? .47 : .52), width * (portrait ? .97 : .43));
       Object.assign(scene, {
-        width, height, center, treeTop, treeHeight,
+        width, height, portrait, center, treeTop, treeHeight,
         floorY: treeTop + treeHeight * viewedHeight(1.07, 0, viewScale(1.07, 0)),
         floorWidth: Math.max(treeHeight * 1.56, width * .85),
         floorHeight: treeHeight * .64,
@@ -454,7 +454,7 @@
     }
 
     function drawTree(time, intro = null, quiet = false, scatter = null) {
-      const { width, height, center, treeTop, treeHeight, size, detail } = scene;
+      const { width, height, portrait, center, treeTop, treeHeight, size, detail } = scene;
       const angle = time * treeRotationSpeed;
       const rotation = angle % TAU;
       const assembling = intro !== null;
@@ -465,7 +465,7 @@
         ctx.globalAlpha = .09 * (1 - ribbonLimit) * (1 - separation);
         ctx.drawImage(ribbonHaze, center - hazeWidth / 2, treeTop + treeHeight * .06, hazeWidth, treeHeight * 1.05);
       }
-      const orbitSize = Math.min(width * .76, Math.max(width * .57, treeHeight * 1.28));
+      const orbitSize = portrait ? width * .37 : Math.min(width * .76, Math.max(width * .57, treeHeight * 1.28));
       for (let i = 0; i < tree.length; i++) {
         if (detail < 1 && i % 5 > 2) continue;
         const p = tree[i];
@@ -496,9 +496,10 @@
         if (separation > 0) {
           const angle = p.phase + Math.min(scatter.age, 1.8) * .40 + Math.max(0, scatter.age - 1.8) * (quiet ? .045 : .13);
           const travel = .17 + .80 * p.bright ** .56;
-          const dx = center + Math.cos(angle) * width * .54 * travel - x;
-          const dy = height * .49 + Math.sin(angle) * height * .51 * travel - y;
-          x += dx * separation;
+          const dx = center + Math.cos(angle) * width * (portrait ? .465 : .54) * travel - x;
+          const dy = height * .49 + Math.sin(angle) * height * (portrait ? .45 : .51) * travel - y;
+          const sideways = portrait && assembling ? separation * (1 - .35 * arrival) : separation;
+          x += dx * sideways;
           y += dy * separation;
           if (scatter.flash > .02 && i % 43 === 0 && p.ribbon) {
             ctx.globalAlpha = scatter.flash * .65;
@@ -512,10 +513,14 @@
         } else if (!scatter && !quiet && arrival < 1) {
           approaching = ease(.18, .64, arrival) * (1 - ease(.75, 1, arrival));
           const loose = 1 - arrival;
-          const orbit = a + loose * (2.25 + p.phase * .25);
-          const distance = orbitSize * (.35 + p.bright * .64);
+          const orbit = a + loose * (portrait ? .94 + p.phase * .13 : 2.25 + p.phase * .25);
+          const reach = orbitSize * (.35 + p.bright * .64);
+          const distance = portrait ? Math.min(reach, Math.max(0, width * .472 - projectedRadius)) : reach;
           x = center + Math.cos(orbit) * (projectedRadius + distance * loose);
-          y += ((height * .65 - y) * .66 + Math.sin(orbit) * distance * .43 + p.lift * treeHeight * 3) * loose;
+          const gatherY = height * (portrait ? .61 : .65);
+          const orbitY = Math.sin(orbit) * distance * (portrait ? .27 : .43);
+          const lift = p.lift * treeHeight * (portrait ? 2 : 3);
+          y += ((gatherY - y) * (portrait ? .56 : .66) + orbitY + lift) * loose;
           if (p.ribbon && i % 53 === 0 && approaching > .27) {
             const tangent = (projectedRadius + distance * loose) * .11;
             ctx.strokeStyle = openingColors[p.tint % openingColors.length];
@@ -762,7 +767,8 @@
       elapsed += delta * (quiet ? .00027 : .001);
       if (openingActive) openingTime += delta * .001;
       if (openingActive && openingTime >= openingDuration) finishOpening();
-      const gatheringTime = treeEffect && treeEffect.gatheredAt !== null ? buildStart - .86 + animationTime - treeEffect.gatheredAt : null;
+      const gatheringAge = treeEffect && treeEffect.gatheredAt !== null ? animationTime - treeEffect.gatheredAt : null;
+      const gatheringTime = gatheringAge === null ? null : buildStart - .86 + gatheringAge;
       if (gatheringTime !== null && gatheringTime >= openingDuration) {
         treeEffect = null;
         previousTreeTap = null;
@@ -789,11 +795,12 @@
         stage.style.setProperty('--opening-controls', ease(crownStart + .30, openingDuration - .08, openingTime));
       } else if (treeEffect) {
         const age = animationTime - treeEffect.brokenAt;
+        const orbitAge = scene.portrait && gatheringAge !== null ? age - gatheringAge * .60 : age;
         const extent = (gatheringTime === null ? shatterExtent(age) : treeEffect.heldSpread) * (quiet ? .76 : 1);
         const flash = quiet ? 0 : ease(0, .18, age) * (1 - ease(.38, 1.04, age));
         const starOpacity = gatheringTime === null ? 1 - ease(.05, .47, age) : ease(crownStart - .06, crownStart + .32, gatheringTime);
         drawGround(elapsed);
-        drawTree(elapsed, gatheringTime, quiet, { age, extent, flash });
+        drawTree(elapsed, gatheringTime, quiet, { age: orbitAge, extent, flash });
         if (starOpacity > .01) drawStar(elapsed, starOpacity);
         if (gatheringTime !== null) drawCrownSpark(gatheringTime, quiet);
       } else {
