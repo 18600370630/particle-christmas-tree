@@ -27,6 +27,21 @@
         linear-gradient(155deg, #090711, #050409 58%, #0c080e);
     }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .tree-target {
+      position: absolute;
+      left: var(--tree-target-left);
+      top: var(--tree-target-top);
+      width: var(--tree-target-width);
+      height: var(--tree-target-height);
+      appearance: none;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .tree-target[data-scattered] { inset: 0; width: 100%; height: 100%; }
     .scene[data-opening] .greeting,
     .scene[data-opening] .color-control:not(:focus-within) { opacity: var(--opening-controls, 0); }
     .scene[data-opening] .color-control:not(:focus-within) { pointer-events: none; }
@@ -51,6 +66,7 @@
     .greeting {
       position: absolute;
       z-index: 1;
+      pointer-events: none;
       left: max(4.5%, calc(env(safe-area-inset-left) + 17px));
       top: max(30px, calc(env(safe-area-inset-top) + 12px));
       text-shadow: 0 0 34px #f0bfea47;
@@ -131,9 +147,12 @@
 <body>
   <main class="scene">
     <canvas id="night" aria-hidden="true"></canvas>
+    <button class="tree-target" type="button" aria-label="让圣诞树散成星辰" title="双击让圣诞树散成星辰" hidden></button>
     <button class="opening-button" type="button" hidden>跳过开场</button>
     <button class="music-button" type="button" aria-controls="christmas-music" hidden><span aria-hidden="true">♪</span><span>播放音乐</span></button>
-    <audio id="christmas-music" src="./jingle-bells.mp3" preload="auto" loop></audio>
+    <!-- Silent Night, performed by the Singing Sergeants of the United States Air Force Band (2006).
+         Source: https://commons.wikimedia.org/wiki/File:Silent_Night_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3 -->
+    <audio id="christmas-music" src="./silent-night.mp3" preload="auto" autoplay loop></audio>
     <header class="greeting">
       <div class="greeting-decoration" aria-hidden="true"><i></i></div>
       <h1 lang="en"><span>Merry</span> <span>Christmas</span></h1>
@@ -148,6 +167,7 @@
     const stage = document.querySelector('.scene');
     const canvas = document.querySelector('#night');
     const ctx = canvas.getContext('2d', { alpha: true });
+    const treeTarget = document.querySelector('.tree-target');
     const openingButton = document.querySelector('.opening-button');
     const musicButton = document.querySelector('.music-button');
     const music = document.querySelector('#christmas-music');
@@ -231,6 +251,7 @@
     const tailFade = height => 1 - ease(tailStart, 1, height);
     const treeWidthScale = 1.17;
     const treeRotationSpeed = .38;
+    const turnDuration = TAU / treeRotationSpeed;
     const cameraElevation = 25 * Math.PI / 180;
     const viewTarget = .53;
     const viewSin = Math.sin(cameraElevation);
@@ -283,6 +304,11 @@
         detail: smallScreen.matches ? .59 : 1,
         size: Math.max(.62, Math.min(1.35, treeHeight / 360))
       });
+      const targetWidth = Math.min(width, treeHeight * .94);
+      treeTarget.style.setProperty('--tree-target-left', `${center - targetWidth / 2}px`);
+      treeTarget.style.setProperty('--tree-target-top', `${Math.max(0, treeTop - treeHeight * .10)}px`);
+      treeTarget.style.setProperty('--tree-target-width', `${targetWidth}px`);
+      treeTarget.style.setProperty('--tree-target-height', `${treeHeight * 1.29}px`);
       buildFloorGrains();
     }
 
@@ -429,7 +455,7 @@
       return (complete + next * ease(.04, .88, (winding - complete) / next)) / ribbonTurns;
     }
 
-    function drawTree(time, intro = null, quiet = false) {
+    function drawTree(time, intro = null, quiet = false, scatter = null) {
       const { width, height, center, treeTop, treeHeight, size, detail } = scene;
       const angle = time * treeRotationSpeed;
       const rotation = angle % TAU;
@@ -437,7 +463,8 @@
       const ribbonLimit = assembling ? 1 - buildProgress(intro - .09) : 0;
       if (ribbonLimit < 1) {
         const hazeWidth = treeHeight * 1.02 * treeWidthScale;
-        ctx.globalAlpha = .09 * (1 - ribbonLimit);
+        const separation = scatter ? scatter.extent * (assembling ? ribbonLimit : 1) : 0;
+        ctx.globalAlpha = .09 * (1 - ribbonLimit) * (1 - separation);
         ctx.drawImage(ribbonHaze, center - hazeWidth / 2, treeTop + treeHeight * .06, hazeWidth, treeHeight * 1.05);
       }
       const orbitSize = Math.min(width * .76, Math.max(width * .57, treeHeight * 1.28));
@@ -448,11 +475,13 @@
         let arrival = 1;
         if (assembling) {
           const landing = buildStart + (1 - p.height) * buildDuration + p.bright * .14;
-          const distanceAbove = Math.max(0, ribbonLimit - p.height);
-          visibility = ease(landing - .84, landing - .47, intro) * (1 - ease(.11, .20, distanceAbove));
           arrival = ease(landing - .69, landing + .03, intro);
-          if (quiet) visibility *= ease(.18, .93, arrival);
-          if (visibility < .04) continue;
+          if (!scatter) {
+            const distanceAbove = Math.max(0, ribbonLimit - p.height);
+            visibility = ease(landing - .84, landing - .47, intro) * (1 - ease(.11, .20, distanceAbove));
+            if (quiet) visibility *= ease(.18, .93, arrival);
+            if (visibility < .04) continue;
+          }
         }
         const offset = p.width;
         const a = p.angle + (p.ribbon ? rotation : angle * p.drift);
@@ -465,7 +494,24 @@
         let x = center + Math.cos(a) * projectedRadius;
         let y = treeTop + treeHeight * viewedHeight(worldHeight, worldDepth, scale);
         let approaching = 0;
-        if (!quiet && arrival < 1) {
+        const separation = scatter ? scatter.extent * (assembling ? 1 - arrival : 1) : 0;
+        if (separation > 0) {
+          const angle = p.phase + Math.min(scatter.age, 1.8) * .40 + Math.max(0, scatter.age - 1.8) * (quiet ? .045 : .13);
+          const travel = .17 + .80 * p.bright ** .56;
+          const dx = center + Math.cos(angle) * width * .54 * travel - x;
+          const dy = height * .49 + Math.sin(angle) * height * .51 * travel - y;
+          x += dx * separation;
+          y += dy * separation;
+          if (scatter.flash > .02 && i % 43 === 0 && p.ribbon) {
+            ctx.globalAlpha = scatter.flash * .65;
+            ctx.strokeStyle = openingColors[p.tint % openingColors.length];
+            ctx.lineWidth = Math.max(.65, size * (1 + p.bright));
+            ctx.beginPath();
+            ctx.moveTo(x - dx * .12, y - dy * .12);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+          }
+        } else if (!scatter && !quiet && arrival < 1) {
           approaching = ease(.18, .64, arrival) * (1 - ease(.75, 1, arrival));
           const loose = 1 - arrival;
           const orbit = a + loose * (2.25 + p.phase * .25);
@@ -486,12 +532,13 @@
         const pulse = .70 + .30 * Math.sin(p.phase + time * (2.1 + p.bright * 3.4));
         const joining = assembling && p.ribbon ? (1 - ease(.018, .098, Math.abs(p.height - ribbonLimit))) * ease(.42, .87, arrival) : 0;
         const frontLight = p.ribbon ? Math.max(0, depth) * p.height : 0;
-        const alpha = Math.min(1, (pulse + frontLight * .31 + approaching * .35 + joining * .28) * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.69 + depth * .28) * visibility * p.tailLight);
-        const diameter = p.size * size * scale * (1 + depth * .12 + frontLight * .31 + approaching * .35);
+        const alpha = Math.min(1, (pulse + frontLight * .31 + approaching * .35 + joining * .28 + separation * .10) * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.69 + depth * .28) * visibility * p.tailLight);
+        const diameter = p.size * size * scale * (1 + depth * .12 + frontLight * .31 + approaching * .35 + separation * .16);
         const image = p.bright > .91 ? white : ribbonColors[p.tint];
         dot(image, x, y, diameter, alpha);
         if (p.ribbon && i % 85 === 0) dot(flare, x, y, diameter * 2.65, alpha * .40);
         if (p.ribbon && i % 41 === 0 && approaching + joining > .25) dot(image, x, y, diameter * 3.0, alpha * Math.max(approaching, joining) * .49);
+        if (scatter && scatter.flash > .10 && i % 109 === 0) dot(flare, x, y, diameter * 3.4, alpha * scatter.flash * .75);
       }
     }
 
@@ -603,9 +650,77 @@
     }
 
     let elapsed = 0;
+    let animationTime = 0;
     let lastFrame;
     let openingTime = 0;
     let openingActive = false;
+    let nextHueAt = turnDuration;
+    let hueDirection = 1;
+    let hueAnimation = null;
+    let hueDragging = false;
+    let treeEffect = null;
+    let previousTreeTap = null;
+
+    function restartHueCycle() {
+      hueAnimation = null;
+      nextHueAt = elapsed + turnDuration;
+    }
+
+    function advanceAutomaticHue() {
+      if (openingActive || treeEffect || hueDragging) return;
+      if (!hueAnimation && elapsed >= nextHueAt) {
+        if (hue >= 360) hueDirection = -1;
+        else if (hue <= 0) hueDirection = 1;
+        const target = hueDirection > 0 ? 60 * (Math.floor(hue / 60) + 1) : 60 * (Math.ceil(hue / 60) - 1);
+        hueAnimation = { from: hue, target, began: animationTime };
+        nextHueAt = elapsed + turnDuration;
+      }
+      if (!hueAnimation) return;
+      const { from, target, began } = hueAnimation;
+      const progress = ease(0, .91, animationTime - began);
+      const tint = Math.round(from + (target - from) * progress);
+      if (tint !== hue) {
+        slider.value = tint;
+        updateColor();
+      }
+      if (progress === 1) hueAnimation = null;
+    }
+
+    function shatterExtent(time) {
+      return 1 - (1 - Math.min(1, Math.max(0, time / 1.02))) ** 3;
+    }
+
+    function setTreeTarget(scattered) {
+      treeTarget.toggleAttribute('data-scattered', scattered);
+      treeTarget.setAttribute('aria-label', scattered ? '把星辰聚成圣诞树' : '让圣诞树散成星辰');
+      treeTarget.title = scattered ? '再次双击聚拢圣诞树' : '双击让圣诞树散成星辰';
+    }
+
+    function toggleTree() {
+      if (openingActive || (treeEffect && treeEffect.gatheredAt !== null)) return;
+      restartHueCycle();
+      if (!treeEffect) {
+        treeEffect = { brokenAt: animationTime, gatheredAt: null, heldSpread: 1 };
+        setTreeTarget(true);
+      } else {
+        treeEffect.heldSpread = shatterExtent(animationTime - treeEffect.brokenAt);
+        treeEffect.gatheredAt = animationTime;
+      }
+    }
+
+    function handleTreeTap(event) {
+      if (event.detail === 0) {
+        toggleTree();
+        return;
+      }
+      const tap = { time: performance.now(), x: event.clientX, y: event.clientY };
+      if (previousTreeTap && tap.time - previousTreeTap.time <= 430 && Math.hypot(tap.x - previousTreeTap.x, tap.y - previousTreeTap.y) <= 38) {
+        previousTreeTap = null;
+        toggleTree();
+      } else {
+        previousTreeTap = tap;
+      }
+    }
 
     function startOpening() {
       openingActive = true;
@@ -618,6 +733,8 @@
       stage.removeAttribute('data-opening');
       stage.style.removeProperty('--opening-controls');
       openingButton.hidden = true;
+      treeTarget.hidden = false;
+      restartHueCycle();
     }
 
     function animate(frame) {
@@ -626,9 +743,18 @@
       const delta = lastFrame === undefined ? 0 : Math.min(frame - lastFrame, 100);
       lastFrame = frame;
       const quiet = reducedMotion.matches;
+      animationTime += delta * .001;
       elapsed += Math.min(delta, 50) * (quiet ? .00027 : .001);
       if (openingActive) openingTime += delta * .001;
       if (openingActive && openingTime >= openingDuration) finishOpening();
+      const gatheringTime = treeEffect && treeEffect.gatheredAt !== null ? buildStart - .86 + animationTime - treeEffect.gatheredAt : null;
+      if (gatheringTime !== null && gatheringTime >= openingDuration) {
+        treeEffect = null;
+        previousTreeTap = null;
+        setTreeTarget(false);
+        restartHueCycle();
+      }
+      advanceAutomaticHue();
       ctx.clearRect(0, 0, scene.width, scene.height);
       ctx.globalCompositeOperation = 'source-over';
       drawSnow(elapsed);
@@ -647,6 +773,15 @@
         if (starFade > .01) drawStar(elapsed, starFade);
         drawCrownSpark(openingTime, quiet);
         stage.style.setProperty('--opening-controls', ease(crownStart + .30, openingDuration - .08, openingTime));
+      } else if (treeEffect) {
+        const age = animationTime - treeEffect.brokenAt;
+        const extent = (gatheringTime === null ? shatterExtent(age) : treeEffect.heldSpread) * (quiet ? .76 : 1);
+        const flash = quiet ? 0 : ease(0, .18, age) * (1 - ease(.38, 1.04, age));
+        const starOpacity = gatheringTime === null ? 1 - ease(.05, .47, age) : ease(crownStart - .06, crownStart + .32, gatheringTime);
+        drawGround(elapsed);
+        drawTree(elapsed, gatheringTime, quiet, { age, extent, flash });
+        if (starOpacity > .01) drawStar(elapsed, starOpacity);
+        if (gatheringTime !== null) drawCrownSpark(gatheringTime, quiet);
       } else {
         drawGround(elapsed);
         drawTree(elapsed);
@@ -656,7 +791,22 @@
 
     const startingHue = new URL(location.href).searchParams.get('color');
     if (startingHue !== null && /^\d{1,3}$/.test(startingHue) && Number(startingHue) <= 360) slider.value = startingHue;
-    slider.addEventListener('input', updateColor);
+    slider.addEventListener('input', () => {
+      restartHueCycle();
+      updateColor();
+    });
+    slider.addEventListener('pointerdown', () => {
+      hueDragging = true;
+      restartHueCycle();
+    });
+    function finishHueDrag() {
+      if (!hueDragging) return;
+      hueDragging = false;
+      restartHueCycle();
+    }
+    addEventListener('pointerup', finishHueDrag);
+    addEventListener('pointercancel', finishHueDrag);
+    addEventListener('blur', finishHueDrag);
     updateColor();
 
     const musicLabel = musicButton.lastElementChild;
@@ -664,15 +814,27 @@
       musicLabel.textContent = music.paused ? '播放音乐' : '暂停音乐';
     }
 
-    function startMusicWhenVisible() {
-      if (document.hidden) return;
-      document.removeEventListener('visibilitychange', startMusicWhenVisible);
+    function startMusicAfterInteraction(event) {
+      if (!event.isTrusted || musicButton.contains(event.target)) return;
       music.play().catch(syncMusicButton);
     }
 
+    function startMusicWhenVisible() {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', startMusicWhenVisible);
+      music.play().catch(error => {
+        syncMusicButton();
+        if (error.name === 'NotAllowedError' && music.paused) document.addEventListener('click', startMusicAfterInteraction);
+      });
+    }
+
     music.volume = .64;
+    if (document.hidden) music.autoplay = false;
     musicButton.hidden = false;
-    music.addEventListener('play', syncMusicButton);
+    music.addEventListener('play', () => {
+      document.removeEventListener('click', startMusicAfterInteraction);
+      syncMusicButton();
+    });
     music.addEventListener('pause', syncMusicButton);
     musicButton.addEventListener('click', () => {
       if (music.paused) music.play().catch(syncMusicButton);
@@ -684,6 +846,7 @@
     if (ctx) {
       resize();
       openingButton.addEventListener('click', finishOpening);
+      treeTarget.addEventListener('click', handleTreeTap);
       addEventListener('resize', resize);
       document.addEventListener('visibilitychange', () => { lastFrame = undefined; });
       startOpening();
