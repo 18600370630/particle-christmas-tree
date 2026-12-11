@@ -176,7 +176,7 @@
       if (edge) radius = random() ** .72;
       else if (ring) radius = .15 + Math.floor(random() * 10) * .077 + spread() * .09;
       return {
-        radius, angle: random() * TAU, rise: spread() * .28, speed: .18 + (1 - radius) * .34,
+        radius, angle: random() * TAU, rise: spread() * .28, speed: .15 + (1 - radius) * .29,
         size: 2.10 + random() ** 2.6 * 4.7, light: .42 + random() ** 1.7 * .57, phase: random() * TAU,
         pale: random() < .46, edge
       };
@@ -185,9 +185,20 @@
     const ribbonArc = TAU * ribbonTurns;
     const ribbonCount = 10100;
     const treeWidthScale = 1.17;
+    const treeRotationSpeed = .38;
+    const cameraElevation = 25 * Math.PI / 180;
+    const viewTarget = .53;
+    const viewSin = Math.sin(cameraElevation);
+    const viewCos = Math.cos(cameraElevation);
+    const viewSlope = viewSin / viewCos;
+    const groundPerspective = .18;
+    const groundSkew = .026;
     const tintOffsets = [0, -112, -62, -34, -16, 0, 0, 0, 16, 35, 59, 107, 162];
     const coneRadius = height => .008 + .337 * height ** 1.04;
     const ribbonWidth = height => .0039 + .061 * height ** .83;
+    // Near points grow slightly as the camera looks down across each coil.
+    const viewScale = (height, depth) => 1 / (1 - (depth * viewCos - (height - viewTarget) * viewSin) / 4.4);
+    const viewedHeight = (height, depth, scale) => viewTarget + (height - viewTarget + depth * viewSlope) * scale;
     const tree = particles(ribbonCount + 1980, i => {
       const ribbon = i < ribbonCount;
       const height = random() ** (ribbon ? .78 : .66);
@@ -217,9 +228,9 @@
       const treeHeight = Math.min(height * (portrait ? .47 : .52), width * (portrait ? .97 : .43));
       Object.assign(scene, {
         width, height, center, treeTop, treeHeight,
-        floorY: treeTop + treeHeight * 1.06,
+        floorY: treeTop + treeHeight * viewedHeight(1.07, 0, viewScale(1.07, 0)),
         floorWidth: Math.max(treeHeight * 1.56, width * .85),
-        floorHeight: treeHeight * .59,
+        floorHeight: treeHeight * .64,
         detail: smallScreen.matches ? .59 : 1,
         size: Math.max(.62, Math.min(1.35, treeHeight / 360))
       });
@@ -263,8 +274,8 @@
         const angle = random() * TAU;
         const radius = Math.sqrt(random());
         const depth = Math.sin(angle);
-        const x = center + Math.cos(angle) * radius * floorWidth * (1 + depth * .12);
-        const y = floorY + depth * radius * floorHeight - (x - center) * .046;
+        const x = center + Math.cos(angle) * radius * floorWidth * (1 + depth * groundPerspective);
+        const y = floorY + depth * radius * floorHeight - (x - center) * groundSkew;
         if (x < -4 || x > width + 4 || y > height + 4) continue;
         const swirl = .5 + .5 * Math.cos(radius * 61 - angle * 4 + .55 * Math.sin(angle * 5));
         const radiusPx = (.32 + random() ** 2.6 * 1.21) * size * (.85 + depth * .20);
@@ -331,13 +342,13 @@
         const a = p.angle + time * p.speed;
         const depth = Math.sin(a);
         const around = Math.cos(a);
-        const x = center + around * p.radius * floorWidth * (1 + depth * .13);
-        const y = floorY + (depth * p.radius + p.rise) * floorHeight - (x - center) * .046;
+        const x = center + around * p.radius * floorWidth * (1 + depth * groundPerspective);
+        const y = floorY + (depth * p.radius + p.rise) * floorHeight - (x - center) * groundSkew;
         const alpha = p.light * (twinkle + depth * .035) * (1 - p.radius * .30);
         const diameter = p.size * (1 + depth * .12) * size;
         if (i % 47 === 0) {
-          const tangentX = p.radius * floorWidth * (-depth * (1 + depth * .13) + around * around * .13);
-          const tangentY = around * p.radius * floorHeight - tangentX * .046;
+          const tangentX = p.radius * floorWidth * (-depth * (1 + depth * groundPerspective) + around * around * groundPerspective);
+          const tangentY = around * p.radius * floorHeight - tangentX * groundSkew;
           const tailX = x - tangentX * p.speed * .13;
           const tailY = y - tangentY * p.speed * .13;
           const trail = ctx.createLinearGradient(tailX, tailY, x, y);
@@ -376,15 +387,18 @@
               const depth = Math.sin(a);
               const offset = side * edge * ribbonWidth(height);
               const radius = coneRadius(height) + offset * .72;
-              const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * (1 + depth * .055);
-              const y = treeTop + treeHeight * (height + depth * radius * .29 + offset * (.49 + .30 * depth));
+              const worldDepth = depth * radius;
+              const worldHeight = height + offset * (.49 + .19 * depth);
+              const scale = viewScale(worldHeight, worldDepth);
+              const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * scale;
+              const y = treeTop + treeHeight * viewedHeight(worldHeight, worldDepth, scale);
               if (side === 1 && i === 0) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
             }
           }
           ctx.closePath();
         }
-        ctx.globalAlpha = alpha * (front ? 1 : .58);
+        ctx.globalAlpha = alpha * (front ? 1 : .49);
         ctx.fillStyle = `hsl(${hue} 54% ${front ? 91 : 76}%)`;
         ctx.fill();
       }
@@ -392,7 +406,8 @@
 
     function drawTree(time) {
       const { center, treeTop, treeHeight, size, detail } = scene;
-      const rotation = (time * .60) % TAU;
+      const angle = time * treeRotationSpeed;
+      const rotation = angle % TAU;
       const hazeWidth = treeHeight * 1.02 * treeWidthScale;
       ctx.globalAlpha = .16;
       ctx.drawImage(ribbonHaze, center - hazeWidth / 2, treeTop + treeHeight * .06, hazeWidth, treeHeight * 1.05);
@@ -402,14 +417,17 @@
         if (detail < 1 && i % 5 > 2) continue;
         const p = tree[i];
         const offset = p.width;
-        const a = p.angle + (p.ribbon ? rotation : time * .60 * p.drift);
+        const a = p.angle + (p.ribbon ? rotation : angle * p.drift);
         const depth = Math.sin(a);
         const radius = p.radius + offset * .72;
-        const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * (1 + depth * .055);
-        const y = treeTop + treeHeight * (p.height + p.lift + depth * radius * .29 + offset * (.49 + .30 * depth));
+        const worldDepth = depth * radius;
+        const worldHeight = p.height + p.lift + offset * (.49 + .19 * depth);
+        const scale = viewScale(worldHeight, worldDepth);
+        const x = center + Math.cos(a) * radius * treeHeight * treeWidthScale * scale;
+        const y = treeTop + treeHeight * viewedHeight(worldHeight, worldDepth, scale);
         const pulse = .70 + .30 * Math.sin(p.phase + time * (2.1 + p.bright * 3.4));
-        const alpha = pulse * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.70 + depth * .26);
-        const diameter = p.size * size * (1 + depth * .17);
+        const alpha = pulse * (.44 + p.bright * .54) * (p.ribbon ? 1 : .68) * (.69 + depth * .28);
+        const diameter = p.size * size * scale * (1 + depth * .12);
         const image = p.bright > .81 ? white : ribbonColors[p.tint];
         dot(image, x, y, diameter, alpha);
         if (p.ribbon && i % 85 === 0) dot(flare, x, y, diameter * 2.65, alpha * .51);
@@ -419,7 +437,7 @@
     function drawStar(time) {
       const { center, treeTop, treeHeight } = scene;
       const radius = Math.max(8, treeHeight * .037);
-      const y = treeTop - radius * 1.04;
+      const y = treeTop + treeHeight * viewedHeight(0, 0, viewScale(0, 0)) - radius * 1.04;
       const pulse = .5 + .5 * Math.sin(time * 2.4);
       dot(starHalo, center, y, radius * (6.0 + pulse * .65), .54);
       dot(flare, center, y, radius * 3.8, .25 + pulse * .17);
